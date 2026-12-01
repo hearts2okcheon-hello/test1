@@ -14,8 +14,10 @@ const TABS = [
  * 아래 탭 줄. 높이(윗선 2px + 72px + 홈 막대 자리)는 globals.css 의 --ok-nav-height 와 같아야 한다:
  * 떠 있는 쓰기 버튼(WriteFab)이 그 값만큼 위에 붙는다
  */
-export function BottomNav() {
-  const path = usePathname();
+export function BottomNav({ at }: { at?: string } = {}) {
+  const here = usePathname();
+  // 화면을 옮기는 동안 미리 보여 주는 뼈대(components/NavLoading)에서는 가는 화면(at)의 탭을 켜 둔다
+  const path = at ?? here;
   return (
     <nav aria-label="메뉴" className="sticky bottom-0 z-40 border-t-2 border-line bg-card pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid h-[72px] max-w-[640px] grid-cols-3">
@@ -28,7 +30,7 @@ export function BottomNav() {
               prefetch
               aria-current={on ? "page" : undefined}
               onClick={() => {
-                if (path === t.href) window.dispatchEvent(new CustomEvent(TAB_RESELECT, { detail: t.href }));
+                if (here === t.href) window.dispatchEvent(new CustomEvent(TAB_RESELECT, { detail: t.href }));
               }}
               className={`flex flex-col items-center justify-center gap-[3px] font-display text-sm ${on ? "text-sage-deep" : "text-muted"}`}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

@@ -1,3 +1,6 @@
+import { skeletonView, type SkeletonView } from "./skeleton";
+
+/** 코드로 화면을 옮기기 시작했다 (pushWithLoading). detail 은 가는 주소 */
 export const NAV_START = "ok:nav-start";
 /** 화면을 새로 받았다 (받아 둔 다른 화면이 지워졌으니 다시 받아 두라는 신호) */
 export const REFRESHED = "ok:refreshed";
@@ -18,9 +21,25 @@ export function isInternalNav(target: string, current: string): boolean {
   return to.pathname + to.search !== from.pathname + from.search;
 }
 
-/** 로딩 화면을 띄우고 이동한다. 코드로 이동할 때는 router.push 대신 이것을 쓴다 */
+/**
+ * 화면을 옮기는 동안 무엇을 보여 줄까 (components/NavLoading 이 쓴다, ADR-031).
+ *   none     아무것도 (앱 안의 다른 화면으로 가는 것이 아니다: 같은 화면 · #이동 · 전화 · 바깥 링크)
+ *   skeleton 가는 화면의 뼈대 (뼈대가 있는 화면으로 들어갈 때, lib/skeleton)
+ *   osori    오소리 로딩 창 (그 밖의 화면. 같은 화면 안에서 주소 뒤(?cat=)만 바뀔 때도 뼈대가 없으니 이것이다)
+ */
+export type NavLoadingPlan = { kind: "none" } | { kind: "osori" } | { kind: "skeleton"; view: SkeletonView; pathname: string; search: string };
+
+export function navLoading(target: string, current: string): NavLoadingPlan {
+  if (!isInternalNav(target, current)) return { kind: "none" };
+  const from = new URL(current);
+  const to = new URL(target, from);
+  const view = to.pathname === from.pathname ? null : skeletonView(to.pathname);
+  return view ? { kind: "skeleton", view, pathname: to.pathname, search: to.search } : { kind: "osori" };
+}
+
+/** 화면을 옮긴다. 옮기는 동안 가는 화면의 뼈대(없으면 오소리 로딩 창)가 뜬다. 코드로 이동할 때는 router.push 대신 이것을 쓴다 */
 export function pushWithLoading(router: { push(href: string): void }, href: string) {
-  if (isInternalNav(href, window.location.href)) window.dispatchEvent(new Event(NAV_START));
+  if (navLoading(href, window.location.href).kind !== "none") window.dispatchEvent(new CustomEvent(NAV_START, { detail: href }));
   router.push(href);
 }
 

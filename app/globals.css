@@ -398,6 +398,24 @@ a:active {
   }
 }
 
+/* ── 화면 뼈대 (components/Skeleton.tsx, ADR-031) ──
+   화면을 받아 오는 동안 그 화면의 모양대로 놓는 조각. 크기·모서리는 화면에서 Tailwind 클래스로 준다
+   (components 층에 두어 rounded-full 같은 클래스가 이것을 이긴다).
+   처음 0.7초는 가만히 있다가 천천히 옅어졌다 돌아온다: 금방 끝나는 로딩에서는 움직이지 않고,
+   누르자마자 띄운 뼈대(NavLoading)를 그 화면의 loading.tsx 가 이어받을 때도 깜빡이지 않는다 */
+@layer components {
+  .ok-bone {
+    border-radius: 10px;
+    background-color: var(--color-sand);
+    animation: ok-bone 1.6s ease-in-out 0.7s infinite;
+  }
+}
+
+@keyframes ok-bone {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
 /* 처리 중 · 완료 표시 중에는 눌러도 아무 일이 없으니, 눌리는 느낌(내려가기 · 어두워지기)도 없다 */
 button.ok-submit[aria-disabled="true"] {
   cursor: default;
@@ -439,4 +457,6 @@ button.ok-submit[aria-disabled="true"]:active {
   .ok-submit, .ok-submit-mark, .ok-submit-icon, .ok-submit[data-phase="done"] .ok-submit-check path { transition: none; }
   .ok-submit:not([data-phase="idle"]) .ok-submit-label { animation: none; }
   .ok-submit[data-phase="working"] .ok-submit-ring { animation: ok-submit-blink 1.2s ease-in-out infinite; }
+  /* 화면 뼈대: 깜빡이지 않고 가만히 있는다 */
+  .ok-bone { animation: none; }
 }

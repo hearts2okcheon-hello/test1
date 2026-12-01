@@ -257,6 +257,8 @@ create table events (                -- 시범 지표 측정용
 | `/owner/edit` · `/owner/news` · `/owner/calendar` | 가게 수정(`#photos` 로 사진 칸에 바로) · 소식·공지 쓰기(고치기는 `/stores/[id]/posts/[postId]/edit`) · 가게 캘린더(날짜 기간 → 유형 → 저장하기, 등록된 일정 고치기·지우기. ADR-015). 예전 `/owner/closure`는 캘린더로 보낸다. 저장·올리기 버튼은 버튼 안에서 처리 중 → 완료로 바뀌고(화면을 가리는 로딩 창 없음), 소식·공지를 올리면 소통광장의 사장님 소식 줄로 간다 (ADR-028) | 사장님 |
 | `/admin` | 옥천신문 — 탭: 사장님 코드 / 게시물 / 엇갈림·무응답 / 대리 등록 / 가게 관리 / 지표. 이용자 정보 → 가게 정보에서 가게에 옥천신문 기사를 붙이고 뗀다 (ADR-020) | 관리자 |
 
+**화면을 받아 오는 동안 (ADR-031):** 내 공간의 하위 화면(`/owner/profile` · `/owner/store` · `/owner/register` · `/owner/news` · `/owner/calendar` · `/owner/edit` · `/owner/favorites` · `/alerts`)과 `/stores`, `/stores/[id]`로 들어갈 때는 그 화면의 모양을 닮은 뼈대(`components/Skeleton.tsx`의 `PageSkeleton`, 목록형 · 상세형 · 입력형)를 보여 준다. 화면마다 그 폴더의 `loading.tsx`가 그리고, 링크를 누르자마자는 `NavLoading`이 같은 뼈대를 먼저 띄운다. 어느 화면에 뼈대가 있는지는 `lib/skeleton.ts` 한 곳에 적는다. 그 밖의 화면으로 갈 때는 오소리 로딩 창이다. `/stores`와 `/stores/[id]`의 파일은 묶음 폴더 `app/stores/(list)` · `app/stores/[id]/(detail)`에 있다(주소는 그대로. 뼈대가 글 화면에 물려지지 않게).
+
 ### 5.3 핵심 플로우
 **사장님 공지 (목표: 앱 열고 2탭)**
 `/owner` → [오늘 쉬어요] → 방송됨 토스트(되돌리기) → (선택) 쪽지 입력

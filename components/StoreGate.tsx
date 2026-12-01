@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { errorMessage } from "@/lib/errors";
@@ -20,10 +21,11 @@ export function StoreGate({ storeName, acked, canRegister }: { storeName: string
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // 갈 곳이 정해져 있으면(내 가게 · 이미 안내를 확인한 가게 등록) 메뉴의 다른 줄처럼 링크로 그린다
+  const href = storeName ? "/owner/store" : canRegister && acked ? "/owner/register" : null;
+
   function go() {
-    if (storeName) return pushWithLoading(router, "/owner/store");
     if (!canRegister) return show("먼저 내 정보를 등록해 주세요.", "think");
-    if (acked) return pushWithLoading(router, "/owner/register");
     setOpen(true);
   }
 
@@ -41,13 +43,25 @@ export function StoreGate({ storeName, acked, canRegister }: { storeName: string
     }
   }
 
+  const row = (
+    <>
+      <MenuIcon paths={STORE_ICON} />
+      <span className={MENU_TITLE}>{storeName ? "내 가게" : "가게 등록하기"}</span>
+      <MenuChevron />
+    </>
+  );
+
   return (
     <>
-      <button type="button" onClick={go} className={`${MENU_ROW} active:!transform-none`}>
-        <MenuIcon paths={STORE_ICON} />
-        <span className={MENU_TITLE}>{storeName ? "내 가게" : "가게 등록하기"}</span>
-        <MenuChevron />
-      </button>
+      {href ? (
+        <Link href={href} className={MENU_ROW}>
+          {row}
+        </Link>
+      ) : (
+        <button type="button" onClick={go} className={`${MENU_ROW} active:!transform-none`}>
+          {row}
+        </button>
+      )}
 
       {open && (
         <div role="dialog" aria-modal="true" aria-labelledby="store-gate-title" className="fixed inset-0 z-[90] flex items-end justify-center bg-ink/30 px-3 pb-3 sm:items-center" onClick={() => setOpen(false)}>

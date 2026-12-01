@@ -8,6 +8,7 @@ import { pushWithLoading } from "@/lib/nav";
 import { disablePush, enablePush, getPushState, type PushState } from "@/lib/push";
 import { createClient } from "@/lib/supabase/client";
 import { Bell } from "./AlertButton";
+import { PushCardBone } from "./Bone";
 import { NotificationItem } from "./NotificationItem";
 import { useToast } from "./Toast";
 
@@ -55,13 +56,18 @@ export function AlertList({ alerts }: { alerts: AlertItem[] }) {
   const router = useRouter();
   const { node, show } = useToast();
   const [state, setState] = useState<PushState | null>(null);
+  // 이 기기의 알림 상태를 알아내는 동안에는 카드 자리를 잡아 둔다 (알아내지 못하면 자리를 비운다)
+  const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [read, setRead] = useState<Set<number>>(new Set());
   const isRead = (a: AlertItem) => a.is_read || read.has(a.id);
   const unread = alerts.filter((a) => !isRead(a)).length;
 
   useEffect(() => {
-    getPushState().then(setState);
+    getPushState()
+      .then(setState)
+      .catch(() => undefined)
+      .finally(() => setChecking(false));
   }, []);
   useEffect(() => setRead(new Set()), [alerts]);
 
@@ -101,7 +107,7 @@ export function AlertList({ alerts }: { alerts: AlertItem[] }) {
 
   return (
     <>
-      {state !== null && <PushSwitchCard state={state} busy={busy} onToggle={toggle} />}
+      {state !== null ? <PushSwitchCard state={state} busy={busy} onToggle={toggle} /> : checking && <PushCardBone />}
 
       {alerts.length === 0 ? (
         <p className="rounded-[20px] border-2 border-dashed border-line px-4 py-6 text-center text-[15px] leading-relaxed text-muted">

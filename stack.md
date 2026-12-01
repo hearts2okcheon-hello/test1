@@ -28,6 +28,7 @@
 | 항목 | 값 |
 |---|---|
 | 호스팅 | Vercel (main → 프로덕션, PR → 프리뷰) |
+| 서버 위치 | 서울(`icn1`) — `vercel.json`의 `regions`. DB(Supabase, 서울 `ap-northeast-2`)와 같은 곳에 둔다 (ADR-032) |
 | 환경변수 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (클라이언트) · `SUPABASE_SERVICE_ROLE_KEY` (서버 전용, seed·관리 스크립트에서만) |
 
 ## 테스트
