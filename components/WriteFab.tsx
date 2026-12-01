@@ -16,7 +16,7 @@ const ICONS: Record<WriteItem, readonly string[]> = {
   owner: ["M4 10l1.5-5h13L20 10", "M5 10v9h14v-9", "M4 10h16", "M10 19v-5h4v5"],
   report: ["M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z", "M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"],
 };
-const LABELS: Record<WriteItem, string> = { story: "동네 이야기", owner: "사장님 소식", report: "이웃 제보" };
+const LABELS: Record<WriteItem, string> = { story: "동네 이야기", owner: "가게 소식·공지", report: "이웃 제보" };
 const HREFS: Record<Exclude<WriteItem, "report">, string> = { story: "/write/story", owner: "/owner/news" };
 
 const ITEM = "flex items-center justify-end gap-2.5 transition-all duration-200 ease-out motion-reduce:!transform-none motion-reduce:transition-none";
@@ -32,8 +32,8 @@ function Icon({ name }: { name: WriteItem }) {
 }
 
 /**
- * 오른쪽 아래 동그란 쓰기 버튼. 누르면 동네 이야기 · 사장님 소식 · 이웃 제보가 위로 펼쳐진다.
- * 사장님 소식은 가게를 등록하는(한) 사람(owner)에게만 나오고, 없을 때는 동네 이야기가 그 자리로 내려온다 (ADR-019).
+ * 오른쪽 아래 동그란 쓰기 버튼. 누르면 동네 이야기 · 가게 소식·공지 · 이웃 제보가 위로 펼쳐진다.
+ * 가게 소식·공지는 가게를 등록하는(한) 사람(owner)에게만 나오고, 없을 때는 동네 이야기가 그 자리로 내려온다 (ADR-019).
  * 접혀 있는 메뉴의 자리는 눌리지 않게 비워 둔다. 그 아래에 있는 화면의 버튼이 가려지면 안 된다.
  *
  * 자리 (ADR-025): 아래 탭 줄(BottomNav) 바로 앞에 놓고, 탭 줄과 같은 방식(sticky)으로 화면 아래에 붙인다.

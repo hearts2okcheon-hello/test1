@@ -33,6 +33,15 @@ export async function uploadAvatar(supabase: ReturnType<typeof createClient>, us
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
+/** 동네 이야기 글에 붙일 사진을 올리고 공개 주소를 돌려준다 (stories/<내 id>/. post_community 가 내 폴더의 사진인지 다시 확인한다) */
+export async function uploadStoryImage(supabase: ReturnType<typeof createClient>, userId: string, file: File): Promise<string> {
+  const blob = await shrink(file);
+  const path = `stories/${userId}/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg" });
+  if (error) throw error;
+  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
 /** 가게 폴더에 사진을 올리고 공개 주소를 돌려준다 */
 export async function uploadStoreImage(supabase: ReturnType<typeof createClient>, storeId: string, file: File): Promise<string> {
   const blob = await shrink(file);

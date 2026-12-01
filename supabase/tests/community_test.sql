@@ -12,7 +12,7 @@ insert into profiles (id, role) values ('00000000-0000-0000-0000-0000000000a2', 
 create temp table v (k text primary key, val text);
 
 select ok(not has_table_privilege('anon', 'community_posts', 'select'), 'T-COMM-01 공개 키로 표를 직접 못 읽음');
-select ok(not has_function_privilege('anon', 'post_community(text)', 'execute'), 'T-COMM-01 공개 키로 글을 못 씀');
+select ok(not has_function_privilege('anon', 'post_community(text, text, text)', 'execute'), 'T-COMM-01 공개 키로 글을 못 씀');
 
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","is_anonymous":true}';
 select throws_ok($$ select post_community('안녕') $$, 'P0001', 'LOGIN_REQUIRED', 'T-COMM-02 익명 세션은 못 씀');

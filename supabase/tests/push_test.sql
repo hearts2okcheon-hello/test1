@@ -1,7 +1,7 @@
 -- 휴대폰 알림 (test.md T-PUSH)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(9);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', 'owner@test.local');
 insert into auth.users (id, is_anonymous) values
@@ -24,11 +24,7 @@ select save_push_subscription('https://push.example/abc', 'key', 'auth');
 select is((select user_id::text from push_subscriptions where endpoint = 'https://push.example/abc'), '00000000-0000-0000-0000-0000000000c1', 'T-PUSH-02 이 기기 구독 저장');
 select throws_ok($$ select save_push_subscription('http://insecure', 'k', 'a') $$, 'P0001', 'INVALID_BODY', 'T-PUSH-02 https 주소만');
 
--- 오픈 시간 알림 (공지가 없을 때 하루 한 번)
-select enqueue_open_reminders();
-select is((select count(*)::int from push_outbox where user_id = '00000000-0000-0000-0000-0000000000d1' and title like '%문 여셨나요%'), 1, 'T-PUSH-03 여는 시간이 지났고 소식이 없으면 사장님께 알림');
-select enqueue_open_reminders();
-select is((select count(*)::int from push_outbox where user_id = '00000000-0000-0000-0000-0000000000d1' and title like '%문 여셨나요%'), 1, 'T-PUSH-03 하루 한 번만');
+-- 여는 시간에 사장님께 묻던 알림(T-PUSH-03)은 없앴다 (ADR-033). 그 시험은 auto_status_test.sql 의 T-AUTO-04
 
 -- 이웃 제보 → 사장님
 select post_report('00000000-0000-0000-0000-0000000000b1', 'seen_closed');

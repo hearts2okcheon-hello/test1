@@ -7,22 +7,28 @@ import { HoursPanel } from "@/components/HoursPanel";
 import { StoreCalendarButton } from "@/components/StoreCalendarButton";
 import { KakaoMap } from "@/components/KakaoMap";
 import { PageView } from "@/components/PageView";
+import { PostRow } from "@/components/PostParts";
 import { StorePhotos } from "@/components/StorePhotos";
-import { StorePosts } from "@/components/StorePosts";
+import { StoreNotices } from "@/components/StoreNotices";
 import { StoreStatus } from "@/components/StoreStatus";
+import { StoreTabLink, StoreTabs } from "@/components/StoreTabs";
 import { formatPhone, formatWon } from "@/lib/hours";
+import { postHref } from "@/lib/posts";
 import { createClient } from "@/lib/supabase/server";
-import type { StoreArticle, StoreDetail } from "@/lib/types";
-import { StoreClient } from "./StoreClient";
+import type { StoreArticle, StoreDetail, StoreNotice } from "@/lib/types";
+import { StoreReportBar, StoreReports } from "./StoreClient";
 
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * 가게 화면 (ADR-025). 위에서부터: 사진(옆으로 넘겨 봄) → 운영 날짜 & 영업시간(오늘 상태 한 줄 포함) → 전화번호
- * → 사장님 소식 & 공지(있을 때만) → 소개글(있을 때만) → 대표 메뉴 → 위치 → 옥천신문 기사 → 오늘 이웃들의 제보.
- * 큰 팻말 화면, "소식이 없어요" 같은 빈 칸, 공감·주민 댓글은 두지 않는다
+ * 가게 화면 (ADR-025, ADR-036). 맨 위에 사진(옆으로 넘겨 봄), 그 아래 세 탭:
+ *   홈   운영 날짜 & 영업시간(오늘 상태 한 줄 포함) → 최신 공지 하나(있을 때만) → 위치 & 바로 연결 → 오늘 이웃들의 제보
+ *   정보 소개글(있을 때만) → 대표 메뉴 & 가격 → 전화번호 → 옥천신문 기사
+ *   공지 이 가게가 지금까지 올린 공지 (한 카드 안의 목록)
+ * 아래에는 어느 탭에서나 "지나가다 봤어요, 알려주기"가 붙어 있다.
+ * 큰 팻말 화면, 소식 글, 공감·주민 댓글은 두지 않는다
  */
 export default async function StorePage({
   params,
@@ -37,7 +43,12 @@ export default async function StorePage({
 
   const supabase = await createClient();
   // 가게 정보와, 옥천신문이 이 가게에 붙인 기사 (ADR-020)
-  const [{ data }, articlesRes] = await Promise.all([supabase.rpc("get_store_detail", { p_store_id: id }), supabase.rpc("get_store_articles").eq("store_id", id)]);
+  const [{ data }, articlesRes, noticesRes] = await Promise.all([
+    supabase.rpc("get_store_detail", { p_store_id: id }),
+    supabase.rpc("get_store_articles").eq("store_id", id),
+    // 가게 화면에는 공지만 둔다 (새 글부터). 소식 글은 동네 이야기에서 본다 (ADR-036)
+    supabase.rpc("get_store_notices", { p_store_id: id }),
+  ]);
   if (!data) notFound();
   const articles = (articlesRes.data ?? []) as StoreArticle[];
   const detail = data as StoreDetail;
@@ -52,6 +63,7 @@ export default async function StorePage({
     // 두 번호가 같으면 한 번만 보여 준다
     .filter((p, i, all) => all.findIndex((q) => q.number.replace(/\D/g, "") === p.number.replace(/\D/g, "")) === i);
   const tags = [store.category, store.neighborhood].filter(Boolean).join(" · ");
+  const notices = (noticesRes.data ?? []) as StoreNotice[];
   const editQuery = `?store=${store.store_id}`;
 
   return (
@@ -73,83 +85,117 @@ export default async function StorePage({
       </header>
 
       <main className="flex flex-1 flex-col gap-[18px] px-5 pt-1 pb-4">
-        {/* 1. 사진: 맨 위에서 옆으로 넘겨 본다. 가게를 고칠 수 있는 사람에게는 "사진 고치기"가 보인다 */}
+        {/* 사진: 맨 위에서 옆으로 넘겨 본다. 가게를 고칠 수 있는 사람에게는 "사진 고치기"가 보인다 */}
         <StorePhotos photos={photos} editHref={detail.can_manage ? `/owner/edit${editQuery}#photos` : undefined} />
 
-        {/* 2. 운영 날짜 & 영업시간. 맨 위 줄이 오늘의 상태다 (큰 팻말 대신) */}
-        <section aria-labelledby="hours-title" className="flex flex-col gap-2.5 rounded-[22px] border-2 border-line bg-card px-4 py-4">
-          <h2 id="hours-title" className="font-display text-[19px] font-normal">운영 날짜 & 영업시간</h2>
-          <StoreStatus store={store} />
-          <HoursPanel hours={store.regular_hours} closures={closures} plans={plans} />
-        </section>
+        <StoreTabs
+          noticeCount={notices.length}
+          home={
+            <>
+              {/* 운영 날짜 & 영업시간. 맨 위 줄이 오늘의 상태다 (큰 팻말 대신) */}
+              <section aria-labelledby="hours-title" className="flex flex-col gap-2.5 rounded-[22px] border-2 border-line bg-card px-4 py-4">
+                <h2 id="hours-title" className="font-display text-[19px] font-normal">운영 날짜 & 영업시간</h2>
+                <StoreStatus store={store} />
+                <HoursPanel hours={store.regular_hours} closures={closures} plans={plans} />
+              </section>
 
-        {/* 3. 전화번호 */}
-        {phones.length > 0 && (
-          <section aria-label="전화번호" className="flex flex-col rounded-2xl border-2 border-line bg-card px-4">
-            {phones.map((p, i) => (
-              <a key={p.label} href={`tel:${p.number}`} className={`flex min-h-12 items-center justify-center gap-2 text-base font-bold ${i > 0 ? "border-t-2 border-line" : ""}`}>
-                <PhoneIcon />
-                {phones.length > 1 && <span className="text-sm font-normal text-muted">{p.label}</span>}
-                {formatPhone(p.number)}
-              </a>
-            ))}
-          </section>
-        )}
+              {/* 가장 새 공지 하나 (있을 때만). 나머지는 공지 탭에서 본다 */}
+              {notices[0] && (
+                <section aria-labelledby="notice-title" className="flex flex-col gap-2 rounded-[22px] border-2 border-line bg-card px-4 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <h2 id="notice-title" className="flex-1 font-display text-[19px] font-normal">최신 공지</h2>
+                    {notices.length > 1 && (
+                      <StoreTabLink to="notice" className="-my-2 -mr-1.5 flex min-h-11 items-center gap-0.5 px-1.5 text-sm font-bold text-sage-deep">
+                        공지 모두 보기
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M9 5l7 7-7 7" />
+                        </svg>
+                      </StoreTabLink>
+                    )}
+                  </div>
+                  <Link href={postHref(store.store_id, notices[0].id)} className="-mx-1 rounded-2xl px-1 py-0.5 active:bg-cream">
+                    <PostRow post={notices[0]} />
+                  </Link>
+                </section>
+              )}
 
-        {/* 4. 사장님 소식 & 공지 (올린 글이 있을 때만) */}
-        <StorePosts storeId={store.store_id} posts={detail.posts} />
-
-        {/* 5. 소개글 (사장님이 써 둔 가게만) */}
-        {profile.intro && (
-          <section aria-labelledby="intro-title" className="flex flex-col gap-2 rounded-[22px] border-2 border-line bg-card px-4 py-4">
-            <h2 id="intro-title" className="font-display text-[19px] font-normal">소개글</h2>
-            <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">{profile.intro}</p>
-          </section>
-        )}
-
-        {/* 6. 대표 메뉴 & 가격 */}
-        {menus.length > 0 && (
-          <section aria-labelledby="menu-title" className="flex flex-col gap-2.5 rounded-[22px] border-2 border-line bg-card px-4 py-4">
-            <h2 id="menu-title" className="font-display text-[19px] font-normal">대표 메뉴 & 가격</h2>
-            <ul className="flex flex-col gap-2.5">
-              {menus.map((m) => (
-                <li key={m.id} className="flex items-center gap-3">
-                  {m.photo_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={m.photo_url} alt="" loading="lazy" className="h-[76px] w-[104px] shrink-0 rounded-2xl object-cover" />
+              {/* 위치 & 바로 연결 */}
+              {(store.address || phones.length > 0) && (
+                <section aria-labelledby="place-title" className="flex flex-col gap-2.5 rounded-[22px] border-2 border-line bg-card px-4 py-4">
+                  <h2 id="place-title" className="font-display text-[19px] font-normal">위치 & 바로 연결</h2>
+                  {store.address && (
+                    <>
+                      <KakaoMap address={store.address} name={store.name} />
+                      <p className="text-center text-[15px] font-bold">{store.address}</p>
+                    </>
                   )}
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-base font-bold">{m.name}</span>
-                    {m.price !== null && <span className="text-[15px] text-muted">{formatWon(m.price)}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                  {phones[0] && (
+                    <a href={`tel:${phones[0].number}`} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-ink font-display text-lg text-white">
+                      전화하기
+                    </a>
+                  )}
+                </section>
+              )}
 
-        {/* 7. 위치 & 바로 연결 */}
-        {(store.address || phones.length > 0) && (
-          <section aria-labelledby="place-title" className="flex flex-col gap-2.5 rounded-[22px] border-2 border-line bg-card px-4 py-4">
-            <h2 id="place-title" className="font-display text-[19px] font-normal">위치 & 바로 연결</h2>
-            {store.address && (
-              <>
-                <KakaoMap address={store.address} name={store.name} />
-                <p className="text-center text-[15px] font-bold">{store.address}</p>
-              </>
-            )}
-            {phones[0] && (
-              <a href={`tel:${phones[0].number}`} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-ink font-display text-lg text-white">
-                전화하기
-              </a>
-            )}
-          </section>
-        )}
+              <StoreReports detail={detail} />
+            </>
+          }
+          info={
+            <>
+              {/* 소개글 (사장님이 써 둔 가게만) */}
+              {profile.intro && (
+                <section aria-labelledby="intro-title" className="flex flex-col gap-2 rounded-[22px] border-2 border-line bg-card px-4 py-4">
+                  <h2 id="intro-title" className="font-display text-[19px] font-normal">소개글</h2>
+                  <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap">{profile.intro}</p>
+                </section>
+              )}
 
-        {/* 8. 옥천신문 기사 (옥천신문이 붙인 가게만) */}
-        <StoreArticleSection articles={articles} />
+              {/* 대표 메뉴 & 가격 */}
+              {menus.length > 0 && (
+                <section aria-labelledby="menu-title" className="flex flex-col gap-2.5 rounded-[22px] border-2 border-line bg-card px-4 py-4">
+                  <h2 id="menu-title" className="font-display text-[19px] font-normal">대표 메뉴 & 가격</h2>
+                  <ul className="flex flex-col gap-2.5">
+                    {menus.map((m) => (
+                      <li key={m.id} className="flex items-center gap-3">
+                        {m.photo_url && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={m.photo_url} alt="" loading="lazy" className="h-[76px] w-[104px] shrink-0 rounded-2xl object-cover" />
+                        )}
+                        <span className="flex min-w-0 flex-col">
+                          <span className="text-base font-bold">{m.name}</span>
+                          {m.price !== null && <span className="text-[15px] text-muted">{formatWon(m.price)}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-        <StoreClient detail={detail} reported={reported} />
+              {/* 전화번호 */}
+              {phones.length > 0 && (
+                <section aria-label="전화번호" className="flex flex-col rounded-2xl border-2 border-line bg-card px-4">
+                  {phones.map((p, i) => (
+                    <a key={p.label} href={`tel:${p.number}`} className={`flex min-h-12 items-center justify-center gap-2 text-base font-bold ${i > 0 ? "border-t-2 border-line" : ""}`}>
+                      <PhoneIcon />
+                      {phones.length > 1 && <span className="text-sm font-normal text-muted">{p.label}</span>}
+                      {formatPhone(p.number)}
+                    </a>
+                  ))}
+                </section>
+              )}
+
+              {/* 옥천신문 기사 (옥천신문이 붙인 가게만) */}
+              <StoreArticleSection articles={articles} />
+
+              {!profile.intro && menus.length === 0 && phones.length === 0 && articles.length === 0 && (
+                <p className="rounded-[22px] border-2 border-dashed border-line px-4 py-6 text-center text-[15px] text-muted">아직 올린 정보가 없어요.</p>
+              )}
+            </>
+          }
+          notice={<StoreNotices storeId={store.store_id} notices={notices} />}
+        />
+
+        <StoreReportBar storeId={store.store_id} storeName={store.name} reported={reported} />
       </main>
 
       <PageView name="store_view" storeId={id} />

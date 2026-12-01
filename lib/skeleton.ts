@@ -26,6 +26,7 @@ export const SKELETON_VIEWS = {
   stores: { variant: "list", path: "/stores", dir: "app/stores/(list)", title: "전체 가게", titleIn: "app/stores/(list)/page.tsx" },
   favorites: { variant: "list", path: "/owner/favorites", dir: "app/owner/favorites", title: "즐겨찾는 가게", titleIn: "app/owner/favorites/page.tsx" },
   alerts: { variant: "list", path: "/alerts", dir: "app/alerts", title: "알림", titleIn: "app/alerts/page.tsx" },
+  bookmarks: { variant: "list", path: "/owner/bookmarks", dir: "app/owner/bookmarks", title: "옥천신문 보관함", titleIn: "app/owner/bookmarks/page.tsx" },
   // 상세형
   store: { variant: "detail", path: "/stores/[id]", dir: "app/stores/[id]/(detail)" },
   myStore: { variant: "detail", path: "/owner/store", dir: "app/owner/store", title: "내 가게", titleIn: "app/owner/OwnerPanel.tsx" },

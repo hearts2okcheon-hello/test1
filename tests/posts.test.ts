@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BANNERS } from "@/lib/banners";
 import { isLifeSection, lifeFirst } from "@/lib/okinews";
-import { POST_PAGE, firstPage, splitPosts } from "@/lib/posts";
+import { POST_LIST_PAGE, POST_PAGE, firstPage, noticesFirst, splitPosts } from "@/lib/posts";
 import { feedDetail, feedTag } from "@/lib/signs";
 
 const post = (id: string, kind: "news" | "notice", at: string) => ({ id, kind, created_at: at });
@@ -85,5 +85,27 @@ describe("소통광장 광고 배너 (T-PLAZA-02)", () => {
       expect(b.title).not.toBe("");
       expect(b.href.startsWith("/") || b.href.startsWith("https://")).toBe(true);
     }
+  });
+});
+
+// T-POST-06
+describe("noticesFirst: 한 카드 안에 놓는 순서", () => {
+  const p = (id: string, kind: "news" | "notice", created_at: string) => ({ id, kind, created_at });
+
+  it("공지가 먼저, 그다음 소식. 각각 새 글이 먼저", () => {
+    const list = [p("n1", "news", "2026-11-20T09:00:00Z"), p("a1", "notice", "2026-11-18T09:00:00Z"), p("n2", "news", "2026-11-22T09:00:00Z"), p("a2", "notice", "2026-11-21T09:00:00Z")];
+    expect(noticesFirst(list).map((x) => x.id)).toEqual(["a2", "a1", "n2", "n1"]);
+  });
+
+  it("공지만 · 소식만 · 빈 목록", () => {
+    expect(noticesFirst([p("a1", "notice", "2026-11-18T09:00:00Z")]).map((x) => x.id)).toEqual(["a1"]);
+    expect(noticesFirst([p("n1", "news", "2026-11-18T09:00:00Z")]).map((x) => x.id)).toEqual(["n1"]);
+    expect(noticesFirst([])).toEqual([]);
+  });
+
+  it("처음에는 네 개까지 보여 주고 남은 수를 알려 준다", () => {
+    expect(POST_LIST_PAGE).toBe(4);
+    expect(firstPage(["a", "b", "c", "d", "e", "f"], false, POST_LIST_PAGE)).toEqual({ shown: ["a", "b", "c", "d"], more: 2 });
+    expect(firstPage(["a", "b", "c", "d"], false, POST_LIST_PAGE)).toEqual({ shown: ["a", "b", "c", "d"], more: 0 });
   });
 });

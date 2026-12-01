@@ -69,6 +69,8 @@ export type StorePost = {
   comment_count: number;
   comments: StoreComment[];
 };
+/** 가게 화면에 놓는 공지 한 줄 (get_store_notices) */
+export type StoreNotice = Pick<StorePost, "id" | "kind" | "body" | "image_url" | "source" | "created_at" | "updated_at">;
 export type StoreComment = { id: string; body: string; created_at: string; is_mine: boolean };
 export type TempClosure = { id: string; start_date: string; end_date: string; reason: string | null };
 /** 사장님 캘린더의 날짜별 일정. 그날 휴무는 TempClosure 로 들어간다 */

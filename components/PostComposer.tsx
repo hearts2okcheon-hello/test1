@@ -18,7 +18,8 @@ const BODY_MAX = 500;
 
 /**
  * 소식·공지 쓰기·고치기. 올리면 오늘 들어온 소식에 바로 뜬다.
- * 새 글은 버튼에 "올렸어요!"가 잠깐 보인 뒤 소통광장의 사장님 소식 줄로 간다 (방금 올린 글이 맨 위에 있다, ADR-028).
+ * 새 글은 버튼에 "올렸어요!"가 잠깐 보인 뒤 소통광장의 동네 이야기 줄로 간다 (방금 올린 글이 맨 위에 있다, ADR-028, ADR-035).
+ * 글의 첫 줄이 제목처럼 굵게 보인다 (칸을 따로 두지 않는다).
  * 고칠 때(post 가 있음)는 그 글만 고치는 따로 된 화면이고,
  * 저장하거나 취소하면 들어온 화면(글 화면 · 소통광장 · 내 가게)으로 돌아간다 (ADR-025)
  */
@@ -104,8 +105,11 @@ export function PostComposer({ storeId, storeName, post }: { storeId: string; st
           placeholder="예: 오늘 갓 만든 떡볶이 나왔어요!"
           className="w-full rounded-2xl border-2 border-line bg-white p-3.5 text-lg leading-relaxed"
         />
-        <span className="self-end text-sm text-muted">
-          {body.length} / {BODY_MAX}
+        <span className="flex items-start justify-between gap-3 text-sm text-muted">
+          <span className="break-keep">첫 줄은 제목처럼 굵게 보여요.</span>
+          <span className="shrink-0">
+            {body.length} / {BODY_MAX}
+          </span>
         </span>
       </label>
 

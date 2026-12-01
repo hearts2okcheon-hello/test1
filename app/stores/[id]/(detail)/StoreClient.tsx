@@ -14,21 +14,12 @@ import type { ReportKind, StoreDetail, StoreReport } from "@/lib/types";
 const THANKS = "고마워요! 이웃들에게 알리고, 사장님께도 확인을 부탁했어요. 알림을 켜 두면 사장님 답도 바로 알려 드려요.";
 const THANKS_LINE = "고마워요! 이웃들에게 알렸어요.";
 
-export function StoreClient({ detail, reported }: { detail: StoreDetail; reported?: string }) {
+/** 가게 화면 홈 탭의 "오늘 이웃들의 제보": 확인 중 안내와 제보 목록 (나도 봤어요) */
+export function StoreReports({ detail }: { detail: StoreDetail }) {
   const { store, reports } = detail;
   const router = useRouter();
   const { node, show } = useToast();
-  const [sheet, setSheet] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const greeted = useRef(false);
-
-  // 마을방송에서 제보하고 넘어온 경우 한 번만 인사
-  useEffect(() => {
-    if (!reported || greeted.current) return;
-    greeted.current = true;
-    show(reported === "seen_long_line" ? THANKS_LINE : THANKS, "together");
-    router.replace(`/stores/${store.store_id}`, { scroll: false });
-  }, [reported, router, show, store.store_id]);
 
   async function toggleAgree(r: StoreReport) {
     setBusyId(r.id);
@@ -43,12 +34,6 @@ export function StoreClient({ detail, reported }: { detail: StoreDetail; reporte
     } finally {
       setBusyId(null);
     }
-  }
-
-  function onReported(_storeId: string, kind: ReportKind) {
-    setSheet(false);
-    show(kind === "seen_long_line" ? THANKS_LINE : THANKS, "together");
-    router.refresh();
   }
 
   return (
@@ -103,7 +88,37 @@ export function StoreClient({ detail, reported }: { detail: StoreDetail; reporte
           ))
         )}
       </section>
+      {node}
+    </>
+  );
+}
 
+/**
+ * 가게 화면 아래에 붙어 있는 "지나가다 봤어요, 알려주기" (어느 탭에서나 보인다).
+ * 누르면 제보 창이 뜨고, 마을방송에서 제보하고 넘어온 경우(reported)에는 한 번 인사한다
+ */
+export function StoreReportBar({ storeId, storeName, reported }: { storeId: string; storeName: string; reported?: string }) {
+  const router = useRouter();
+  const { node, show } = useToast();
+  const [sheet, setSheet] = useState(false);
+  const greeted = useRef(false);
+
+  // 마을방송에서 제보하고 넘어온 경우 한 번만 인사
+  useEffect(() => {
+    if (!reported || greeted.current) return;
+    greeted.current = true;
+    show(reported === "seen_long_line" ? THANKS_LINE : THANKS, "together");
+    router.replace(`/stores/${storeId}`, { scroll: false });
+  }, [reported, router, show, storeId]);
+
+  function onReported(_storeId: string, kind: ReportKind) {
+    setSheet(false);
+    show(kind === "seen_long_line" ? THANKS_LINE : THANKS, "together");
+    router.refresh();
+  }
+
+  return (
+    <>
       <div className="sticky bottom-0 z-20 -mx-5 mt-auto bg-paper px-5 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))]">
         <button
           type="button"
@@ -114,14 +129,7 @@ export function StoreClient({ detail, reported }: { detail: StoreDetail; reporte
         </button>
       </div>
 
-      {sheet && (
-        <ReportSheet
-          stores={[{ store_id: store.store_id, name: store.name }]}
-          initialStoreId={store.store_id}
-          onClose={() => setSheet(false)}
-          onDone={onReported}
-        />
-      )}
+      {sheet && <ReportSheet stores={[{ store_id: storeId, name: storeName }]} initialStoreId={storeId} onClose={() => setSheet(false)} onDone={onReported} />}
       {node}
     </>
   );

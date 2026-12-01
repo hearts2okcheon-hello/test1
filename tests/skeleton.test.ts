@@ -23,6 +23,7 @@ describe("skeletonView: 뼈대가 있는 화면과 그 유형", () => {
     ["/stores", "stores", "list"],
     ["/owner/favorites", "favorites", "list"],
     ["/alerts", "alerts", "list"],
+    ["/owner/bookmarks", "bookmarks", "list"],
     [`/stores/${ID}`, "store", "detail"],
     ["/owner/store", "myStore", "detail"],
     ["/owner/profile", "profile", "form"],
@@ -61,7 +62,7 @@ describe("navLoading: 화면을 옮기는 동안 무엇을 보여 줄까", () =>
   const kind = (to: string, from: string) => navLoading(to, at(from)).kind;
 
   it("뼈대가 있는 화면으로 들어갈 때는 그 화면의 뼈대", () => {
-    for (const to of ["/owner/profile", "/owner/store", "/owner/register", "/owner/news", "/owner/calendar", "/owner/edit", "/owner/favorites", "/alerts"]) {
+    for (const to of ["/owner/profile", "/owner/store", "/owner/register", "/owner/news", "/owner/calendar", "/owner/edit", "/owner/favorites", "/owner/bookmarks", "/alerts"]) {
       expect(kind(to, "/owner")).toBe("skeleton");
     }
     expect(navLoading("/owner/store", at("/alerts"))).toEqual({ kind: "skeleton", view: "myStore", pathname: "/owner/store", search: "" });

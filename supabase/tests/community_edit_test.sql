@@ -11,7 +11,7 @@ insert into auth.users (id, is_anonymous) values ('00000000-0000-0000-0000-00000
 insert into profiles (id, role) values ('00000000-0000-0000-0000-0000000000a2', 'admin');
 create temp table v (k text primary key, val text);
 
-select ok(not has_function_privilege('anon', 'update_community_post(uuid, text)', 'execute'), 'T-COMM-EDIT-01 공개 키로는 글을 못 고침');
+select ok(not has_function_privilege('anon', 'update_community_post(uuid, text, text, text)', 'execute'), 'T-COMM-EDIT-01 공개 키로는 글을 못 고침');
 
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 insert into v select 'post', post_community('처음 쓴 글');

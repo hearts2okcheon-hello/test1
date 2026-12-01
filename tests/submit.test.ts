@@ -217,8 +217,8 @@ describe("화면을 떠났을 때 (T-SUBMIT-06)", () => {
 
 describe("글을 올린 뒤 가는 곳 (T-SUBMIT-07)", () => {
   const tabs = PLAZA_TABS.map((t) => `/news?tab=${t.id}`);
-  it("가게 소식·공지는 소통광장의 사장님 소식 줄", () => {
-    expect(afterPostHref("store")).toBe("/news?tab=owner");
+  it("가게 소식·공지도 소통광장의 동네 이야기 줄 (사장님 글이 동네 이야기에 함께 나온다)", () => {
+    expect(afterPostHref("store")).toBe("/news?tab=community");
     expect(tabs).toContain(afterPostHref("store"));
   });
   it("동네 이야기는 소통광장의 동네 이야기 줄", () => {

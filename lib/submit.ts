@@ -35,9 +35,12 @@ export function canSubmit(phase: SubmitPhase): boolean {
   return phase === "idle" || phase === "failed";
 }
 
-/** 글을 올린 뒤 가는 곳: 소통광장에서 그 글이 놓이는 줄 (새 글이 맨 위에 보인다) */
-export function afterPostHref(what: "store" | "story"): string {
-  return `/news?tab=${what === "store" ? "owner" : "community"}`;
+/**
+ * 글을 올린 뒤 가는 곳: 소통광장의 동네 이야기 줄 (새 글이 맨 위에 보인다).
+ * 사장님이 쓴 가게 소식·공지도 동네 이야기에 함께 나온다 (ADR-035)
+ */
+export function afterPostHref(_what: "store" | "story"): string {
+  return "/news?tab=community";
 }
 
 export type SubmitPlan = {

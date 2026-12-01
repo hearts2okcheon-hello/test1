@@ -137,6 +137,43 @@ function ListSkeleton({ view }: { view: ViewOf<"list"> }) {
     );
   }
 
+  if (view === "bookmarks") {
+    return (
+      <>
+        <main aria-busy="true" className="flex flex-1 flex-col gap-4 px-[18px] pt-4 pb-5">
+          <Status />
+          <header className="flex items-center gap-2.5">
+            <BackToMySpace />
+            <h1 className={H1}>{title}</h1>
+          </header>
+          {/* 모두 N개 */}
+          <Line line="h-6" className="h-4 w-20" />
+          {/* 기사 카드 (components/ArticleCard 와 같은 틀): 왼쪽 정사각형 사진, 오른쪽에 올라온 날 · 제목 · 줄거리 · 보관함 */}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] items-start gap-3">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i} className={`flex gap-3 p-3 ${CARD}`}>
+                <Bone className="size-[92px] shrink-0 rounded-2xl" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex flex-col gap-0.5">
+                    <Line line="h-[18px]" className="h-3 w-16" />
+                    {/* 기사 제목은 대개 두 줄이다 */}
+                    <span className="flex flex-col">
+                      <Line line="h-[22.4px]" className="h-4 w-full" />
+                      <Line line="h-[22.4px]" className="h-4 w-3/5" />
+                    </span>
+                    <Line line="h-[21px]" className="h-3.5 w-3/4" />
+                  </span>
+                  <Line line="h-11" className="h-4 w-20" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </main>
+        <SkeletonBottomNav />
+      </>
+    );
+  }
+
   if (view === "favorites") {
     return (
       <>
@@ -215,35 +252,27 @@ function DetailSkeleton({ view }: { view: ViewOf<"detail"> }) {
               <Bone key={i} className="size-[212px] shrink-0 rounded-[18px]" />
             ))}
           </div>
+          {/* 탭 줄: 홈 · 정보 · 공지 (받아 오는 동안에는 홈 탭의 모양을 보여 준다) */}
+          <Bone className="h-[60px] rounded-[20px]" />
           {/* 운영 날짜 & 영업시간: 제목 · 오늘 상태 · 오늘 시간 */}
           <div className={`flex flex-col gap-2.5 px-4 py-4 ${CARD}`}>
             <Line line="h-[28.5px]" className="h-[18px] w-44" />
             <Line line="h-[30.5px]" className="h-7 w-28 rounded-[9px]" />
             <Bone className="h-14 rounded-2xl" />
           </div>
-          {/* 전화번호 */}
-          <div className="flex min-h-[52px] items-center justify-center rounded-2xl border-2 border-line bg-card px-4">
-            <Bone className="h-4 w-36" />
-          </div>
-          {/* 글 칸 (사장님 소식 · 소개글) */}
-          <div className={`flex flex-col gap-2 px-4 py-4 ${CARD}`}>
-            <Line line="h-[29px]" className="h-[18px] w-24" />
-            <Bone className="h-3.5 w-full" />
-            <Bone className="h-3.5 w-11/12" />
-            <Bone className="h-3.5 w-3/5" />
-          </div>
-          {/* 대표 메뉴 & 가격 */}
+          {/* 위치 & 바로 연결: 제목 · 지도 · 주소 · 전화하기 */}
           <div className={`flex flex-col gap-2.5 px-4 py-4 ${CARD}`}>
-            <Line line="h-[29px]" className="h-[18px] w-36" />
-            {[0, 1].map((i) => (
-              <div key={i} className="flex items-center gap-3">
-                <Bone className="h-[76px] w-[104px] shrink-0 rounded-2xl" />
-                <div className="flex flex-col gap-2">
-                  <Bone className="h-4 w-28" />
-                  <Bone className="h-3.5 w-16" />
-                </div>
-              </div>
-            ))}
+            <Line line="h-[28.5px]" className="h-[18px] w-36" />
+            <Bone className="aspect-[2/1] w-full rounded-2xl" />
+            <span className="flex h-[22.5px] items-center justify-center">
+              <Bone className="h-4 w-48 max-w-full" />
+            </span>
+            <Bone className="h-14 rounded-2xl" />
+          </div>
+          {/* 오늘 이웃들의 제보 */}
+          <div className="flex flex-col gap-2.5">
+            <Line line="h-[28.5px]" className="h-[18px] w-36" />
+            <Bone className="h-[64px] rounded-[18px]" />
           </div>
           {/* 아래에 붙어 있는 "알려주기" 버튼 자리 */}
           <div className="sticky bottom-0 z-20 -mx-5 mt-auto bg-paper px-5 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))]">
@@ -267,7 +296,7 @@ function DetailSkeleton({ view }: { view: ViewOf<"detail"> }) {
           {/* 손님 화면 보기 */}
           <Bone className="h-12 w-[118px] shrink-0 rounded-2xl" />
         </header>
-        {/* 오늘의 가게 상태: 제목 · 지금 상태 · 영업 중/오늘 휴무 두 칸 */}
+        {/* 오늘의 가게 상태: 제목 · 지금 상태 · 한 줄 안내 · 영업 중/오늘 휴무 두 칸 */}
         <div className={`flex flex-col gap-3 px-4 py-4 ${CARD}`}>
           <div className="flex items-center gap-2">
             <span className="flex h-[35px] min-w-0 flex-1 items-center">
@@ -275,6 +304,10 @@ function DetailSkeleton({ view }: { view: ViewOf<"detail"> }) {
             </span>
             <Bone className="h-8 w-20 shrink-0 rounded-full" />
           </div>
+          <span className="flex flex-col">
+            <Line line="h-[24.75px]" className="h-4 w-full" />
+            <Line line="h-[24.75px]" className="h-4 w-2/5" />
+          </span>
           <Bone className="h-20 rounded-[20px]" />
         </div>
         {/* 오늘 소식: 누르면 바로 방송되는 여섯 칸 */}

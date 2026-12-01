@@ -422,7 +422,7 @@ function LiveNews({ rows, name }: { rows: FeedItem[]; name: string }) {
         ))}
         {more > 0 && (
           <li className="flex shrink-0 snap-start">
-            <Link href="/news?tab=owner" className={`flex ${NEWS_CARD_H} w-[136px] flex-col items-center justify-center gap-1 rounded-[20px] border-2 border-dashed border-line-strong bg-cream font-display text-[17px]`}>
+            <Link href="/news?tab=community" className={`flex ${NEWS_CARD_H} w-[136px] flex-col items-center justify-center gap-1 rounded-[20px] border-2 border-dashed border-line-strong bg-cream font-display text-[17px]`}>
               소식 더 보기
               <span className="font-sans text-sm text-muted">{more}개 더</span>
             </Link>

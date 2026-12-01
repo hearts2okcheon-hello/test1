@@ -16,6 +16,15 @@ export function firstPage<T>(items: T[], expanded: boolean, page: number = POST_
   return { shown: items.slice(0, page), more: items.length - page };
 }
 
+/** 글 여러 개를 한 카드 안에 목록으로 놓을 때(가게 화면의 공지 · 내 가게의 내가 올린 소식) 처음에 보여 주는 수 (ADR-036) */
+export const POST_LIST_PAGE = 4;
+
+/** 한 카드에 놓는 순서: 공지가 먼저, 그다음 소식. 각각 새로 올린 글이 먼저 */
+export function noticesFirst<T extends { kind: "news" | "notice"; created_at: string }>(posts: T[]): T[] {
+  const { notices, news } = splitPosts(posts);
+  return [...notices, ...news];
+}
+
 /** 사장님 소식 글 하나의 화면 */
 export const postHref = (storeId: string, postId: string) => `/stores/${storeId}/posts/${postId}`;
 /** 사장님 소식 글을 고치는 화면 */

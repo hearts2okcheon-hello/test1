@@ -28,6 +28,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_DATES: "날짜를 다시 골라 주세요.",
   IMAGE_READ: "이 사진은 읽을 수 없어요. 다른 사진을 골라 주세요.",
   TEXT_TOO_LONG: "글이 너무 길어요. 조금 줄여 주세요.",
+  TITLE_TOO_LONG: "제목은 60자까지 쓸 수 있어요.",
   TOO_MANY_ITEMS: "메뉴는 20개, 사진은 60장까지 넣을 수 있어요.",
   ALREADY_REGISTERED: "이 코드로 등록한 가게가 이미 있어요.",
   CODE_HAS_STORE: "이 번호는 이미 다른 가게와 연결돼 있어요.",
@@ -42,6 +43,7 @@ const MESSAGES: Record<string, string> = {
   NO_SUCH_ARTICLE: "기사를 찾지 못했어요. 주소를 다시 확인해 주세요.",
   INVALID_ARTICLE: "기사 정보를 읽지 못했어요. 주소를 다시 확인해 주세요.",
   TOO_MANY_ARTICLES: "기사는 가게마다 5개까지 붙일 수 있어요. 먼저 하나를 떼 주세요.",
+  TOO_MANY_BOOKMARKS: "보관함에는 200개까지 담을 수 있어요. 먼저 몇 개를 빼 주세요.",
 };
 
 export function errorMessage(error: unknown): string {

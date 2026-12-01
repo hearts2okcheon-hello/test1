@@ -6,27 +6,28 @@ import { useEffect, useRef, useState } from "react";
 import { AppAlertCard } from "@/components/AppAlertCard";
 import { NoticeButtons } from "@/components/NoticeButtons";
 import { PostKindTag } from "@/components/PostParts";
-import { PostShelf } from "@/components/PostShelf";
+import { PostListCard } from "@/components/PostListCard";
 import { TimeAgo } from "@/components/TimeAgo";
 import { useToast } from "@/components/Toast";
 import { seoulToday } from "@/lib/calendar";
 import { askDelete } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
+import { ownerStatus } from "@/lib/ownerStatus";
 import { dayLine, lastPlanDay, specialDays } from "@/lib/plans";
-import { postEditHref } from "@/lib/posts";
-import { SIGN_STYLES, signChip, signTitle } from "@/lib/signs";
+import { noticesFirst, postEditHref } from "@/lib/posts";
+import { SIGN_STYLES, signTitle } from "@/lib/signs";
 import { createClient } from "@/lib/supabase/client";
-import { seoulClock, todayOpenAt } from "@/lib/time";
 import type { DayPlan, OwnerHome, StorePost, TempClosure } from "@/lib/types";
 
 type Home = Extract<OwnerHome, { state: "owner" }>;
 
 /**
  * 내 가게 (ADR-025). 위에서부터: 오늘의 가게 상태 → 오늘 소식(누르면 바로 방송) → 다가오는 일정 → 내가 올린 소식 → 휴대폰 알림 받기.
+ * 오늘의 가게 상태는 평소에는 등록한 영업시간대로 자동으로 바뀐다. 평소와 다를 때만 영업 중 · 오늘 휴무를 누른다 (ADR-033).
  * 소식·공지 올리기 · 가게 캘린더 · 가게 정보 고치기로 가는 줄은 내 공간의 메뉴(components/MyMenu)에만 둔다
  */
 export function OwnerPanel({ home, posts, closures, plans }: { home: Home; posts: StorePost[]; closures: TempClosure[]; plans: DayPlan[] }) {
-  const { store, notice, questions } = home;
+  const { store, notice } = home;
   const router = useRouter();
   const { node, show } = useToast();
   const [busy, setBusy] = useState(false);
@@ -35,13 +36,9 @@ export function OwnerPanel({ home, posts, closures, plans }: { home: Home; posts
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => setPicked(null), [store.sign, store.signed_at]);
   const sign = picked ?? store.sign;
-  const s = SIGN_STYLES[sign];
+  // 오늘 알린 것이 없으면 등록한 영업시간으로 계산한 상태를 보여 준다. 여는 시간이 지났다고 묻지 않는다 (ADR-033)
+  const status = ownerStatus(store, picked);
   const today = seoulToday();
-
-  // 평소 여는 시간이 지났는데 오늘 소식이 없으면 먼저 묻는다
-  const openAt = todayOpenAt(store.regular_hours);
-  const askOpen = !picked && store.sign !== "temp_closed" && !notice && questions.length === 0 && openAt !== null && seoulClock() >= openAt;
-  const unknown = sign === "none" || sign === "checking";
   const todayPlan = dayLine(today, store.regular_hours, closures, plans);
   const upcoming = specialDays(today, lastPlanDay(today), store.regular_hours, closures, plans).filter((d) => d.day !== today).slice(0, 3);
 
@@ -99,21 +96,19 @@ export function OwnerPanel({ home, posts, closures, plans }: { home: Home; posts
 
       {/* 오늘의 가게 상태: 한눈에 보고 바로 고른다 */}
       <section aria-labelledby="status-title" className="flex flex-col gap-3 rounded-[22px] border-2 border-line bg-card px-4 py-4">
-        <div className="flex items-center gap-2">
-          <h2 id="status-title" className="flex-1 font-display text-[23px] font-normal">오늘의 가게 상태</h2>
-          <span
-            className="shrink-0 rounded-full px-3 py-1 text-base font-bold"
-            style={unknown ? { background: SIGN_STYLES.late_open.bg, color: SIGN_STYLES.late_open.fg } : { background: s.bg, color: s.fg }}
-          >
-            {unknown ? "상태 미확인" : signChip(sign, picked ? null : store.at_time)}
+        {/* 상태 글자가 길면("영업시간 정보 없음") 제목을 쪼개지 않고 상태를 아랫줄로 내린다 */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <h2 id="status-title" className="flex-1 font-display text-[23px] font-normal whitespace-nowrap">오늘의 가게 상태</h2>
+          <span className="shrink-0 rounded-full px-3 py-1 text-base font-bold" style={{ background: status.bg, color: status.fg }}>
+            {status.label}
           </span>
         </div>
-        {askOpen && <p className="text-lg leading-snug text-muted">평소 영업시간이 지났어요. 오늘 영업하시나요?</p>}
+        {status.hint && <p className="text-lg leading-snug break-keep text-muted">{status.hint}</p>}
         <div role="group" aria-label="오늘 영업 상태 고르기" className="grid grid-cols-2 gap-1.5 rounded-[20px] bg-sand p-1.5">
-          <StatusButton kind="open" label="영업 중" on={sign === "open"} onClick={() => quick("open")} />
-          <StatusButton kind="closed_today" label="오늘 휴무" on={sign === "closed_today" || sign === "temp_closed"} onClick={() => quick("closed_today")} />
+          <StatusButton kind="open" label="영업 중" on={status.on === "open"} onClick={() => quick("open")} />
+          <StatusButton kind="closed_today" label="오늘 휴무" on={status.on === "closed_today"} onClick={() => quick("closed_today")} />
         </div>
-        {!unknown && sign !== "open" && sign !== "closed_today" && (
+        {!status.auto && sign !== "open" && sign !== "closed_today" && (
           <p className="text-base text-muted">지금 손님에게 보이는 팻말: <b className="text-ink">{signTitle(sign, store.at_time)}</b></p>
         )}
         {todayPlan.tone === "plan" && <p className="text-base font-bold text-blue">오늘 일정: {todayPlan.text}</p>}
@@ -141,12 +136,14 @@ export function OwnerPanel({ home, posts, closures, plans }: { home: Home; posts
         {posts.length === 0 ? (
           <p className="rounded-[18px] border-2 border-dashed border-line px-3.5 py-3 text-base text-muted">아직 올린 소식이 없어요.</p>
         ) : (
-          // 공지는 맨 위에서 옆으로 넘겨 보고, 소식은 그 아래에 새 글부터 (ADR-024)
-          <PostShelf
-            posts={posts}
+          // 한 카드 안에 목록으로: 공지가 먼저, 그 아래 소식. 글 사이는 얇은 선으로만 나눈다 (ADR-036)
+          <PostListCard
+            posts={noticesFirst(posts)}
+            label="내가 올린 소식"
+            moreLabel="소식 더 보기"
             moreClass="min-h-16 text-lg"
-            renderPost={(p) => (
-              <article className="flex flex-col gap-2 rounded-[20px] border-2 border-line bg-card px-3.5 py-3">
+            renderRow={(p) => (
+              <article className="flex flex-col gap-2 px-3.5 py-3">
                 <span className="self-start">
                   <PostKindTag kind={p.kind} />
                 </span>
