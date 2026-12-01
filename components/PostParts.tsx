@@ -26,9 +26,41 @@ export function PostKindTag({ kind }: { kind: StorePost["kind"] }) {
   );
 }
 
-/** 사장님이 쓴 글 · 댓글에 붙는 표시 (동네 이야기에서 주민 글과 구별한다, ADR-035) */
-export function OwnerBadge() {
-  return <span className="shrink-0 rounded-full border border-yellow-line bg-yellow-soft px-2 py-px text-[12px] font-bold whitespace-nowrap text-olive">사장님</span>;
+/**
+ * 글쓴이 · 댓글 쓴 사람 옆의 작은 그림 (ADR-037).
+ * 가게(사장님이 쓴 글 · 댓글)는 가게 사진을 모서리 둥근 네모로, 사진이 없으면 가게 그림. 주민은 누구인지 드러나지 않는 사람 그림을 동그라미로.
+ * 꾸밈이라 화면을 읽어 주는 기기에는 알리지 않는다 (이름은 옆에 글자로 있다)
+ */
+export function PlazaAvatar({ store = false, src = null, size = 28 }: { store?: boolean; src?: string | null; size?: number }) {
+  const box = { width: size, height: size, borderRadius: store ? Math.round(size * 0.34) : size };
+  if (store && src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" loading="lazy" className="shrink-0 border border-line bg-sand object-cover" style={box} />;
+  }
+  return (
+    <span aria-hidden className={`flex shrink-0 items-center justify-center border border-line ${store ? "bg-yellow-soft text-olive" : "bg-sand text-sand-ink"}`} style={box}>
+      <svg width={Math.round(size * 0.6)} height={Math.round(size * 0.6)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        {store ? (
+          <>
+            <path d="M4 10l1.5-5h13L20 10" />
+            <path d="M5 10v9h14v-9" />
+            <path d="M4 10h16" />
+            <path d="M10 19v-5h4v5" />
+          </>
+        ) : (
+          <>
+            <circle cx="12" cy="8.5" r="3.6" />
+            <path d="M5 20c.9-3.7 3.7-5.6 7-5.6s6.1 1.9 7 5.6" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
+/** 사장님이 쓴 글 · 댓글에 붙는 글자 표시. 가게 이름 왼쪽에는 가게 사진을 두고, 이 표시는 이름 뒤나 표지 아래에 둔다 (ADR-037) */
+export function OwnerMark() {
+  return <span className="shrink-0 text-[12px] font-bold whitespace-nowrap text-olive">사장님</span>;
 }
 
 /** 첫 줄은 제목처럼, 나머지는 본문 크기로. clamp 면 목록에서 세 줄까지만 (사진은 오른쪽에 작게) */
@@ -94,9 +126,9 @@ export function LikeButton({ on, count, onClick, small = false }: { on: boolean;
   );
 }
 
-export function CommentIcon() {
+export function CommentIcon({ size = 20 }: { size?: number }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
       <path d="M4 5.5h16v11H10l-4.5 3.5V16.5H4z" />
     </svg>
   );

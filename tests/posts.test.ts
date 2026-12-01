@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BANNERS } from "@/lib/banners";
 import { isLifeSection, lifeFirst } from "@/lib/okinews";
-import { POST_LIST_PAGE, POST_PAGE, firstPage, noticesFirst, splitPosts } from "@/lib/posts";
+import { POST_LIST_PAGE, POST_PAGE, TITLE_MAX, firstPage, joinTitle, noticesFirst, splitPosts, splitTitle } from "@/lib/posts";
 import { feedDetail, feedTag } from "@/lib/signs";
 
 const post = (id: string, kind: "news" | "notice", at: string) => ({ id, kind, created_at: at });
@@ -107,5 +107,32 @@ describe("noticesFirst: 한 카드 안에 놓는 순서", () => {
     expect(POST_LIST_PAGE).toBe(4);
     expect(firstPage(["a", "b", "c", "d", "e", "f"], false, POST_LIST_PAGE)).toEqual({ shown: ["a", "b", "c", "d"], more: 2 });
     expect(firstPage(["a", "b", "c", "d"], false, POST_LIST_PAGE)).toEqual({ shown: ["a", "b", "c", "d"], more: 0 });
+  });
+});
+
+// T-POST-07
+describe("사장님 글의 제목과 내용: 따로 쓰고, 합쳐서 한 글로 둔다 (첫 줄이 제목)", () => {
+  it("제목을 적었으면 첫 줄이 제목, 그 아래가 내용", () => {
+    expect(joinTitle(" 겨울 호떡 시작 ", " 오후 2시부터 구워요\n따뜻할 때 오세요 ")).toBe("겨울 호떡 시작\n오후 2시부터 구워요\n따뜻할 때 오세요");
+  });
+  it("제목을 비웠으면 내용만", () => {
+    expect(joinTitle("  ", "오늘 일찍 닫아요")).toBe("오늘 일찍 닫아요");
+  });
+  it("고칠 때: 첫 줄은 제목 칸으로, 나머지는 내용 칸으로", () => {
+    expect(splitTitle("겨울 호떡 시작\n오후 2시부터 구워요\n따뜻할 때 오세요")).toEqual({ title: "겨울 호떡 시작", body: "오후 2시부터 구워요\n따뜻할 때 오세요" });
+  });
+  it("한 줄짜리 글은 내용 칸으로 (제목은 비워 둔다)", () => {
+    expect(splitTitle("오늘 일찍 닫아요")).toEqual({ title: "", body: "오늘 일찍 닫아요" });
+  });
+  it("첫 줄이 제목 칸보다 길면 나누지 않고 모두 내용 칸으로 (잘리지 않게)", () => {
+    const long = "가".repeat(TITLE_MAX + 1);
+    expect(splitTitle(`${long}\n둘째 줄`)).toEqual({ title: "", body: `${long}\n둘째 줄` });
+    expect(TITLE_MAX).toBe(60);
+  });
+  it("나눴다가 다시 합치면 처음 글 그대로", () => {
+    for (const text of ["겨울 호떡 시작\n오후 2시부터 구워요", "오늘 일찍 닫아요"]) {
+      const { title, body } = splitTitle(text);
+      expect(joinTitle(title, body)).toBe(text);
+    }
   });
 });

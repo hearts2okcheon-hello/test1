@@ -29,7 +29,7 @@ export default async function StoryEditPage({ params }: { params: Promise<{ id: 
         <BackButton fallback={storyHref(id)} />
         <h1 className="font-display text-[23px] font-normal">동네 이야기 고치기</h1>
       </header>
-      <CommunityComposer signedIn nickname={post.author_name} post={{ id: post.id, title: post.title, body: post.body, image_url: post.image_url }} />
+      <CommunityComposer signedIn post={{ id: post.id, title: post.title, body: post.body, image_url: post.image_url }} />
     </main>
   );
 }

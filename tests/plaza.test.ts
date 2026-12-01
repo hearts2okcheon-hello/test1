@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { showsStoreMenu, writeMenu } from "@/lib/intent";
-import { AUTHOR_FILTERS, PLAZA_TABS, byAuthor, plazaEditHref, plazaHref, plazaTab, plazaText } from "@/lib/plaza";
+import { AUTHOR_FILTERS, PLAZA_TABS, authorLabel, byAuthor, commentName, plazaEditHref, plazaHref, plazaTab, plazaText } from "@/lib/plaza";
 
 describe("소통광장 우리동네 소식의 줄 (T-PLAZA-01)", () => {
   it("옥천신문 · 동네 이야기 두 줄 (사장님 소식 · 이웃 제보 줄은 없다)", () => {
@@ -55,6 +55,19 @@ describe("동네 이야기 글을 누르면 갈 곳 (T-PLAZA-06)", () => {
   it("고치는 화면도 종류마다", () => {
     expect(plazaEditHref({ kind: "story", id: "p1", store_id: null })).toBe("/news/p1/edit");
     expect(plazaEditHref({ kind: "store", id: "s1", store_id: "shop" })).toBe("/stores/shop/posts/s1/edit");
+  });
+});
+
+describe("글과 댓글에 보일 이름 (T-PLAZA-07)", () => {
+  it("글의 표지 아래에는 주민 글이면 익명, 사장님 글이면 사장님", () => {
+    expect(authorLabel({ kind: "story", author_name: "익명" })).toBe("익명");
+    expect(authorLabel({ kind: "store", author_name: "하츠투호떡" })).toBe("사장님");
+  });
+  it("댓글: 익명 번호와 가게 이름은 그대로, 글쓴이는 익명(글쓴이)", () => {
+    const story = { kind: "story" as const, author_name: "익명" };
+    expect(commentName({ role: "resident", name: "익명1" }, story)).toBe("익명1");
+    expect(commentName({ role: "writer", name: "글쓴이" }, story)).toBe("익명(글쓴이)");
+    expect(commentName({ role: "owner", name: "하츠투호떡" }, { kind: "store", author_name: "하츠투호떡" })).toBe("하츠투호떡");
   });
 });
 

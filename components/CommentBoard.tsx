@@ -2,8 +2,8 @@
 
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { commentThreads, latestComments } from "@/lib/comments";
-import type { PlazaComment } from "@/lib/plaza";
-import { LikeButton, OwnerBadge } from "./PostParts";
+import { commentName, type PlazaComment, type PlazaPost } from "@/lib/plaza";
+import { LikeButton, OwnerMark, PlazaAvatar } from "./PostParts";
 import { TimeAgo } from "./TimeAgo";
 import { useCommentLikes } from "./usePlazaLikes";
 
@@ -39,11 +39,13 @@ function CommentForm({ placeholder, onSend, autoFocus = false }: { placeholder: 
  * - 댓글마다 테두리를 두지 않고 얇은 선으로만 나눈다. 쓴 순서대로 놓아서 새 댓글이 맨 아래(입력칸 바로 위)에 온다.
  * - 처음에는 가장 새 댓글 세 개(와 그 답글)만 보이고, 더 있으면 목록 위의 "댓글 더 보기"로 앞의 댓글을 펼친다.
  * - 답글은 한 단계만: 댓글 아래에 들여 쓰고 연한 세로선으로 잇는다. "답글"을 누르면 그 자리에 쓰는 칸이 열린다.
- * - 댓글마다 좋아요(엄지와 수). 그 가게 사장님이 쓴 댓글에는 사장님 표시, 글쓴이는 "글쓴이", 그 밖의 사람은 글마다의 익명 번호.
+ * - 댓글마다 좋아요(엄지와 수). 이름은 글마다 "익명1, 익명2 …"(같은 사람은 같은 글에서 늘 같은 번호), 글쓴이는 "익명(글쓴이)",
+ *   그 가게 사장님은 가게 사진 · 가게 이름 · 사장님 표시 (ADR-037).
  * - 지운 댓글은 답글이 남아 있을 때만 "지운 댓글이에요"로 자리를 남긴다 (서버가 그렇게 준다).
  * 댓글을 쓰는 칸은 화면 아래에 붙여 두지 않고 목록 아래에 놓는다. 화면을 저절로 내리지도 않는다
  */
 export function CommentBoard({
+  post,
   comments,
   count,
   signedIn,
@@ -54,6 +56,8 @@ export function CommentBoard({
   onDelete,
   show,
 }: {
+  /** 이 댓글들이 달린 글 (글쓴이 이름과 가게 사진을 댓글에도 쓴다) */
+  post: Pick<PlazaPost, "kind" | "author_name" | "author_image">;
   comments: PlazaComment[];
   /** 지운 것을 뺀 댓글 수 (답글 포함) */
   count: number;
@@ -84,11 +88,12 @@ export function CommentBoard({
     const open = replyTo === threadId;
     return (
       <div className="flex flex-col gap-1">
-        <span className="flex min-h-5 items-center gap-1.5 text-[13px]">
-          {c.role === "owner" && <OwnerBadge />}
-          <b className={c.role === "writer" ? "text-sage-deep" : c.role === "owner" ? "text-ink" : "text-muted"}>{c.name}</b>
-          <span className="text-muted">
-            · <TimeAgo iso={c.created_at} />
+        <span className="flex min-h-7 items-center gap-2 text-[13px]">
+          <PlazaAvatar store={c.role === "owner"} src={c.role === "owner" ? post.author_image : null} size={26} />
+          <b className={`min-w-0 truncate ${c.role === "writer" ? "text-sage-deep" : "text-ink"}`}>{commentName(c, post)}</b>
+          {c.role === "owner" && <OwnerMark />}
+          <span className="shrink-0 text-muted">
+            <TimeAgo iso={c.created_at} />
           </span>
           {(c.is_mine || isAdmin) && (
             <button type="button" onClick={() => onDelete(c.id)} className="-my-3 -mr-1.5 ml-auto flex min-h-11 items-center px-1.5 text-[13px] font-bold text-danger underline">

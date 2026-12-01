@@ -56,7 +56,7 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS · Supabase (Postgres + Au
 - 사장님 전화번호(`owner_codes.phone`)나 코드를 저장소 파일에 넣거나, 관리자 외 응답에 내보내는 것
 - 비공개 전화번호(`phone_public = false`)를 화면·API 응답에 노출하는 것 (ADR-010)
 - `askDelete` 확인 창 없이 삭제하는 것 (왼쪽 예, 오른쪽 아니오)
-- 동네 이야기 작성자의 계정을 사유 기록(`admin_reveal_community_author`) 없이 보여 주는 것. 글에는 본인이 정한 닉네임만, 댓글에는 글마다의 익명 번호만 보인다 (ADR-035)
+- 동네 이야기 작성자의 계정을 사유 기록(`admin_reveal_community_author`) 없이 보여 주는 것. 주민 글은 익명, 댓글은 글마다의 익명 번호(익명1, 익명2 …)로만 보인다 (ADR-035, ADR-037)
 - 댓글 작성자 id(`author_id`)를 화면·API 응답에 노출하는 것
 - 내 정보(이름·사는 곳·전화번호)를 본인·관리자 밖의 화면·API 응답에 노출하는 것, 비공개 가게 번호(`store_phone_public = false`)를 노출하는 것 (ADR-014)
 - `.env*`·Supabase service role key를 커밋하거나 클라이언트 코드에서 쓰는 것

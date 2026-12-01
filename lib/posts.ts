@@ -52,3 +52,30 @@ export function postActions({ mine, admin = false }: { mine: boolean; admin?: bo
   if (mine) return ["edit", "delete"];
   return admin ? ["delete"] : [];
 }
+
+/** 제목 칸에 쓸 수 있는 글자 수 */
+export const TITLE_MAX = 60;
+
+/**
+ * 사장님 글은 제목 칸을 따로 저장하지 않고 "첫 줄이 제목"인 한 글로 둔다 (홈 · 가게 화면 · 알림이 모두 그렇게 읽는다).
+ * 쓰는 화면에서는 제목과 내용을 따로 받고, 저장할 때 합친다
+ */
+export function joinTitle(title: string, body: string): string {
+  const t = title.trim();
+  const b = body.trim();
+  return t ? `${t}\n${b}` : b;
+}
+
+/**
+ * 고칠 때: 저장된 글을 제목 칸과 내용 칸으로 나눈다. 여러 줄이면 첫 줄이 제목, 나머지가 내용.
+ * 한 줄짜리 글과 첫 줄이 제목 칸보다 긴 글은 나누지 않고 모두 내용 칸에 둔다 (다시 합치면 처음 글 그대로다)
+ */
+export function splitTitle(text: string, max: number = TITLE_MAX): { title: string; body: string } {
+  const whole = text.trim();
+  const i = whole.indexOf("\n");
+  if (i < 0) return { title: "", body: whole };
+  const first = whole.slice(0, i).trim();
+  const rest = whole.slice(i + 1).trim();
+  if (!first || !rest || first.length > max) return { title: "", body: whole };
+  return { title: first, body: rest };
+}

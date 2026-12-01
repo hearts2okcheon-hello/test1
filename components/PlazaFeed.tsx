@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askDelete } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
-import { AUTHOR_FILTERS, byAuthor, plazaEditHref, plazaHref, plazaText, type AuthorFilter, type PlazaPost } from "@/lib/plaza";
+import { AUTHOR_FILTERS, authorLabel, byAuthor, plazaEditHref, plazaHref, plazaText, type AuthorFilter, type PlazaPost } from "@/lib/plaza";
 import { postActions } from "@/lib/posts";
 import { createClient } from "@/lib/supabase/client";
 import { MoreMenu, type MoreItem } from "./MoreMenu";
-import { CommentIcon, LikeButton, OwnerBadge, PostKindTag } from "./PostParts";
+import { CommentIcon, LikeButton, PlazaAvatar, PostKindTag } from "./PostParts";
 import { TimeAgo } from "./TimeAgo";
 import { useToast } from "./Toast";
 import { usePlazaLikes } from "./usePlazaLikes";
@@ -18,10 +18,13 @@ import { usePlazaLikes } from "./usePlazaLikes";
 let remembered: AuthorFilter = "all";
 
 /**
- * 소통광장의 동네 이야기 (ADR-035): 주민이 쓴 글과 사장님이 쓴 글(가게 소식 · 공지)을 새 글부터 함께 놓는다.
- * 위에서 작성자(전체 · 주민 · 사장님)를 고른다. 사장님 글에는 사장님 표시와 "가게 보기"가 붙는다.
- * 글은 옥천신문 기사처럼 제목은 굵게 · 내용은 연하게 보이고, 누르면 그 글 화면으로 간다.
- * 내가 쓴 글(내 가게의 글)에는 오른쪽 위에 점 세 개 메뉴(수정 · 삭제)가 붙는다
+ * 소통광장의 동네 이야기 (ADR-035, ADR-037): 주민이 쓴 글과 사장님이 쓴 글(가게 소식 · 공지)을 새 글부터 함께 놓는다.
+ * 위에서 작성자(전체 · 주민 · 사장님)를 고른다.
+ *
+ * 글 한 칸(표지)의 모양은 어느 글이나 같다: 제목 한 줄(굵게) → 내용 두 줄까지(연하게) → 맨 아래 줄에 "올린 때 | 익명"과 공감 · 댓글 수.
+ * 제목과 내용의 자리는 높이를 정해 두어서, 사진이 붙은 글과 아닌 글 · 내용이 짧은 글과 긴 글의 크기가 같다 (사진은 그 자리 오른쪽에 같은 높이로).
+ * 주민 글은 누구 글인지 드러내지 않고 아래 줄에 "익명"만 적는다. 사장님 글은 맨 위에 가게 사진과 가게 이름(누르면 가게 화면)이 있고 아래 줄에는 "사장님".
+ * 글을 누르면 그 글 화면으로 간다. 내가 쓴 글(내 가게의 글)에는 아래 줄 끝에 점 세 개 메뉴(수정 · 삭제)가 붙는다
  */
 export function PlazaFeed({ posts, isAdmin }: { posts: PlazaPost[]; isAdmin: boolean }) {
   const router = useRouter();
@@ -68,50 +71,55 @@ export function PlazaFeed({ posts, isAdmin }: { posts: PlazaPost[]; isAdmin: boo
 
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-start gap-3">
         {shown.map((p) => {
-          const items = menu(p);
-          const hasMenu = items.length > 0;
           const href = plazaHref(p);
           const { title, rest } = plazaText(p);
           const like = likeOf(p);
+          const store = p.kind === "store" && p.store_id;
           return (
-            <article key={`${p.kind}-${p.id}`} className={`flex flex-col gap-2 rounded-[22px] border-2 border-line bg-card px-4 py-3.5 ${hasMenu ? "relative" : ""}`}>
-              <MoreMenu label="글 메뉴" items={items} className="!absolute top-1.5 right-1.5" />
-              {/* 글을 누르면 전체 화면에서 본다 */}
-              <Link href={href} className="flex flex-col gap-1.5">
-                {/* 점 세 개 자리만큼 오른쪽을 비운다 */}
-                <span className={`flex w-full items-center gap-1.5 text-[13px] text-muted ${hasMenu ? "pr-9" : ""}`}>
-                  {p.kind === "store" && <OwnerBadge />}
-                  <span className="min-w-0 truncate font-bold">{p.author_name}</span>
-                  <span className="shrink-0 whitespace-nowrap">
-                    · <TimeAgo iso={p.created_at} />
-                  </span>
+            <article key={`${p.kind}-${p.id}`} className="flex flex-col rounded-[22px] border-2 border-line bg-card px-4 pt-3.5 pb-1">
+              {/* 사장님 글: 가게 사진과 가게 이름. 누르면 가게 화면으로 간다 */}
+              {store && (
+                <Link href={`/stores/${store}`} className="-mx-1.5 -mt-2 mb-0.5 flex min-h-11 items-center gap-2 rounded-xl px-1.5">
+                  <PlazaAvatar store src={p.author_image} size={28} />
+                  <span className="min-w-0 truncate text-[14px] font-bold">{p.author_name}</span>
                   {p.post_kind === "notice" && <PostKindTag kind="notice" />}
-                </span>
-                <span className="flex gap-3">
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="line-clamp-2 text-[17px] leading-[1.4] font-bold tracking-[-0.01em] break-words break-keep">{title}</span>
-                    {rest && <span className="line-clamp-2 text-[15px] leading-normal break-words text-muted">{rest}</span>}
+                  <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[13px] font-bold whitespace-nowrap text-sage-deep">
+                    가게 보기
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M9 5l7 7-7 7" />
+                    </svg>
                   </span>
-                  {p.image_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.image_url} alt="" loading="lazy" className="size-[76px] shrink-0 self-start rounded-2xl border border-line object-cover" />
-                  )}
-                </span>
-              </Link>
-              {/* 글과 공감 사이에는 선을 두지 않는다 */}
-              <div className="-my-1.5 flex items-center gap-5">
-                <LikeButton on={like.on} count={like.count} onClick={() => toggleLike(p)} />
-                <Link href={href} className="flex min-h-11 items-center gap-1.5 text-[15px] font-bold">
-                  <CommentIcon />
-                  댓글 {p.comment_count}
                 </Link>
-                {/* 글쓴이가 내용을 고친 글 */}
-                {p.updated_at && <span className="text-[13px] text-muted">수정됨</span>}
-                {p.kind === "store" && p.store_id && (
-                  <Link href={`/stores/${p.store_id}`} className="-mr-1 ml-auto flex min-h-11 items-center px-1 text-[14px] font-bold whitespace-nowrap text-sage-deep">
-                    가게 보기 ›
-                  </Link>
+              )}
+
+              {/* 글을 누르면 전체 화면에서 본다. 제목 한 줄 + 내용 두 줄의 자리를 늘 잡아 두어 칸의 크기가 같다 */}
+              <Link href={href} className="flex gap-3">
+                <span className="flex min-h-16 min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[17px] leading-6 font-bold tracking-[-0.01em]">{title}</span>
+                  {rest && <span className="line-clamp-2 text-[15px] leading-5 break-words text-muted">{rest}</span>}
+                </span>
+                {p.image_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.image_url} alt="" loading="lazy" className="size-16 shrink-0 rounded-xl border border-line bg-sand object-cover" />
                 )}
+              </Link>
+
+              {/* 맨 아래 줄: 올린 때 | 익명(사장님 글은 사장님), 오른쪽에 공감 · 댓글 수 */}
+              <div className="flex min-h-11 items-center">
+                <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] whitespace-nowrap text-muted">
+                  <span className="truncate">
+                    <TimeAgo iso={p.created_at} />
+                    {p.updated_at ? " · 수정됨" : ""}
+                  </span>
+                  <span aria-hidden className="h-2.5 w-px shrink-0 bg-line-strong" />
+                  <span className={store ? "font-bold text-olive" : ""}>{authorLabel(p)}</span>
+                </span>
+                <LikeButton small on={like.on} count={like.count} onClick={() => toggleLike(p)} />
+                <Link href={href} aria-label={`댓글 ${p.comment_count}개`} className="flex min-h-11 min-w-11 items-center justify-center gap-1 px-2 text-[13px] font-bold text-muted">
+                  <CommentIcon size={17} />
+                  {p.comment_count}
+                </Link>
+                <MoreMenu label="글 메뉴" items={menu(p)} className="-mr-2.5" />
               </div>
             </article>
           );
