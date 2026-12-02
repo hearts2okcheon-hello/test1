@@ -1,9 +1,9 @@
 // RPC 응답 타입 (supabase/migrations/20261103000100_functions.sql 과 맞춘다)
 
-export type NoticeKind = "open" | "closed_today" | "late_open" | "sold_out" | "early_close" | "out";
+export type NoticeKind = "open" | "closed_today" | "early_open" | "late_open" | "break" | "sold_out" | "early_close" | "out";
 export type SignKind = NoticeKind | "temp_closed" | "checking" | "none";
 /** 영업 상태. 계산은 DB okc_schedule_status 한 곳에서만 (ADR-007) */
-export type ScheduleStatus = "open" | "closed" | "regular_holiday" | "temp_closed" | "unknown";
+export type ScheduleStatus = "open" | "before_open" | "break_time" | "closed" | "regular_holiday" | "temp_closed" | "unknown";
 export type PhotoCategory = "store" | "food" | "daily";
 export type Source = "owner" | "okcheon" | "neighbor";
 export type ReportKind = "seen_closed" | "seen_open" | "seen_sold_out" | "seen_long_line";

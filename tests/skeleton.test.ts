@@ -24,6 +24,7 @@ describe("skeletonView: 뼈대가 있는 화면과 그 유형", () => {
     ["/owner/favorites", "favorites", "list"],
     ["/alerts", "alerts", "list"],
     ["/owner/bookmarks", "bookmarks", "list"],
+    ["/owner", "mySpace", "list"],
     [`/stores/${ID}`, "store", "detail"],
     ["/owner/store", "myStore", "detail"],
     ["/owner/profile", "profile", "form"],
@@ -48,7 +49,7 @@ describe("skeletonView: 뼈대가 있는 화면과 그 유형", () => {
 
 // T-SKEL-02
 describe("skeletonView: 뼈대가 없는 화면 (전과 같이 둔다)", () => {
-  it.each(["/", "/news", "/news/12", "/news/12/edit", "/owner", "/owner/closure", "/write", "/write/story", "/admin", "/admin/login", `/stores/${ID}/posts/${ID}`, `/stores/${ID}/posts/${ID}/edit`, "/owner/store/extra", "/alerts/1"])(
+  it.each(["/", "/news", "/news/12", "/news/12/edit", "/owner/closure", "/write", "/write/story", "/admin", "/admin/login", `/stores/${ID}/posts/${ID}`, `/stores/${ID}/posts/${ID}/edit`, "/owner/store/extra", "/alerts/1"])(
     "%s 는 null",
     (path) => {
       expect(skeletonView(path)).toBeNull();
@@ -66,6 +67,11 @@ describe("navLoading: 화면을 옮기는 동안 무엇을 보여 줄까", () =>
       expect(kind(to, "/owner")).toBe("skeleton");
     }
     expect(navLoading("/owner/store", at("/alerts"))).toEqual({ kind: "skeleton", view: "myStore", pathname: "/owner/store", search: "" });
+    // 아래 탭 줄에서 내 공간으로 갈 때도 오소리 로딩 창("오늘 소식을 모으고 있어요")이 아니라 내 공간의 뼈대
+    expect(navLoading("/owner", at("/"))).toEqual({ kind: "skeleton", view: "mySpace", pathname: "/owner", search: "" });
+    expect(kind("/owner", "/news")).toBe("skeleton");
+    expect(kind("/owner", "/stores")).toBe("skeleton");
+    expect(kind("/owner", "/owner/favorites")).toBe("skeleton");
     expect(navLoading("/stores", at("/"))).toEqual({ kind: "skeleton", view: "stores", pathname: "/stores", search: "" });
     expect(navLoading("/stores?cat=cafe", at("/"))).toEqual({ kind: "skeleton", view: "stores", pathname: "/stores", search: "?cat=cafe" });
     expect(navLoading(`/stores/${ID}`, at("/stores"))).toEqual({ kind: "skeleton", view: "store", pathname: `/stores/${ID}`, search: "" });
@@ -77,7 +83,6 @@ describe("navLoading: 화면을 옮기는 동안 무엇을 보여 줄까", () =>
   it("뼈대가 없는 화면으로 갈 때는 전과 같이 오소리 로딩 창", () => {
     expect(kind("/", "/stores")).toBe("osori");
     expect(kind("/news", "/")).toBe("osori");
-    expect(kind("/owner", "/owner/favorites")).toBe("osori");
     expect(kind(`/stores/${ID}/posts/${ID}`, `/stores/${ID}`)).toBe("osori");
     expect(kind("/admin", "/admin/login")).toBe("osori");
   });

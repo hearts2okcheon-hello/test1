@@ -36,11 +36,11 @@ export function canSubmit(phase: SubmitPhase): boolean {
 }
 
 /**
- * 글을 올린 뒤 가는 곳: 소통광장의 동네 이야기 줄 (새 글이 맨 위에 보인다).
- * 사장님이 쓴 가게 소식·공지도 동네 이야기에 함께 나온다 (ADR-035)
+ * 글을 올린 뒤 가는 곳: 그 글이 나오는 소통광장의 줄 (새 글이 맨 위에 보인다).
+ * 주민이 쓴 글은 동네 이야기, 사장님이 쓴 가게 소식·공지는 사장님 소식 (ADR-039)
  */
-export function afterPostHref(_what: "store" | "story"): string {
-  return "/news?tab=community";
+export function afterPostHref(what: "store" | "story"): string {
+  return what === "store" ? "/news?tab=owner" : "/news?tab=community";
 }
 
 export type SubmitPlan = {

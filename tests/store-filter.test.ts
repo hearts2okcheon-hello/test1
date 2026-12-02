@@ -13,6 +13,12 @@ describe("가게 목록 상태 고르기 (T-LIST-01)", () => {
     expect(storeStatus({ sign: "none", schedule_status: "regular_holiday" })).toBe("closed");
     expect(storeStatus({ sign: "none", schedule_status: "unknown" })).toBe("closed");
   });
+  it("영업 전 · 쉬는 시간 · 잠깐 쉬어요도 지금 문을 열지 않았으니 휴무중 묶음 (T-QUICK-08)", () => {
+    expect(storeStatus({ sign: "none", schedule_status: "before_open" })).toBe("closed");
+    expect(storeStatus({ sign: "none", schedule_status: "break_time" })).toBe("closed");
+    expect(storeStatus({ sign: "break", schedule_status: "break_time" })).toBe("closed");
+    expect(storeStatus({ sign: "early_open", schedule_status: "open" })).toBe("open");
+  });
   it("고른 상태만 남기고, 전체는 문 연 가게가 위", () => {
     const list = [store("쉼", "none", "closed"), store("외출", "out", "closed"), store("열림", "open", "open")];
     expect(filterByStatus(list, "open").map((s: { name: string }) => s.name)).toEqual(["열림"]);

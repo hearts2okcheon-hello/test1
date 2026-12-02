@@ -55,6 +55,8 @@ export function postActions({ mine, admin = false }: { mine: boolean; admin?: bo
 
 /** 제목 칸에 쓸 수 있는 글자 수 */
 export const TITLE_MAX = 60;
+/** 동네 이야기 글쓰기의 제목 칸에 쓸 수 있는 글자 수 (ADR-039). DB 가 받는 길이(TITLE_MAX)보다 짧게 둔다 */
+export const STORY_TITLE_MAX = 50;
 
 /**
  * 사장님 글은 제목 칸을 따로 저장하지 않고 "첫 줄이 제목"인 한 글로 둔다 (홈 · 가게 화면 · 알림이 모두 그렇게 읽는다).

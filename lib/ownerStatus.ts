@@ -1,4 +1,4 @@
-import { SCHEDULE_STYLES, SIGN_STYLES, signChip } from "./signs";
+import { scheduleStyle, signChip, signStyle } from "./signs";
 import type { ScheduleStatus, SignKind } from "./types";
 
 /** 내 가게 화면 "오늘의 가게 상태"에 보여 줄 것 */
@@ -24,7 +24,7 @@ export function ownerStatus(store: { sign: SignKind; at_time: string | null; sch
   const sign = picked ?? store.sign;
 
   if (sign === "none" || sign === "checking") {
-    const s = SCHEDULE_STYLES[store.schedule_status];
+    const s = scheduleStyle(store.schedule_status);
     return {
       label: s.label,
       bg: s.bg,
@@ -38,7 +38,7 @@ export function ownerStatus(store: { sign: SignKind; at_time: string | null; sch
     };
   }
 
-  const s = SIGN_STYLES[sign];
+  const s = signStyle(sign);
   return {
     label: signChip(sign, picked ? null : store.at_time),
     bg: s.bg,

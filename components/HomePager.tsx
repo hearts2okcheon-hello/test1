@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { flushSync } from "react-dom";
 import { HomeFavorites } from "@/app/HomeFavorites";
 import { CATEGORY_GROUPS, categoryById } from "@/lib/categories";
-import { HOME_TABS, feedInTab, feedShelf, homeTabName, neighborHomeTab, sectionsInTab, storesInTab, tabDirection, type HomeTabId, type TabGroupId } from "@/lib/homeTabs";
+import { FEED_MORE_HREF, HOME_TABS, feedInTab, feedShelf, homeTabName, neighborHomeTab, sectionsInTab, storesInTab, tabDirection, type HomeTabId, type TabGroupId } from "@/lib/homeTabs";
 import { TAB_RESELECT } from "@/lib/nav";
 import { feedHref } from "@/lib/posts";
 import { feedDetail, feedTag } from "@/lib/signs";
@@ -363,7 +363,8 @@ function TabPane({ id, feed, favoriteIds, ...rest }: PaneProps & { id: HomeTabId
 }
 
 /**
- * 그 탭의 "실시간 가게소식" (ADR-022, ADR-026): 영업시간 변경 · 임시휴무 · 외출 · 사장님 소식과 공지를 짧게 보여 준다.
+ * 그 탭의 "실시간 가게소식" (ADR-022, ADR-026, ADR-038): 영업 중 · 오늘 쉬어요 · 외출 중 · 임시휴무처럼 그날 확인이 필요한 짧은 상태 알림만 보여 준다.
+ * 사장님이 쓴 글(소식 · 공지)은 여기 나오지 않는다: 소통광장의 사장님 소식에서 본다.
  * 올라온 글이 있을 때만 그린다. 없으면 빈 칸도 여백도 두지 않는다.
  * 제목 옆에 올라온 수를 적고, 글은 작은 칸으로 옆으로 늘어놓아 밀어서 넘겨 본다 (다음 칸이 조금 보여서 넘길 수 있음을 알 수 있다).
  * 글이 하나뿐이면 넘길 것이 없으니 가로를 다 쓰는 한 칸으로 둔다. 줄에 다 놓지 못하면 줄 끝이 "소식 더 보기"다
@@ -422,7 +423,7 @@ function LiveNews({ rows, name }: { rows: FeedItem[]; name: string }) {
         ))}
         {more > 0 && (
           <li className="flex shrink-0 snap-start">
-            <Link href="/news?tab=community" className={`flex ${NEWS_CARD_H} w-[136px] flex-col items-center justify-center gap-1 rounded-[20px] border-2 border-dashed border-line-strong bg-cream font-display text-[17px]`}>
+            <Link href={FEED_MORE_HREF} className={`flex ${NEWS_CARD_H} w-[136px] flex-col items-center justify-center gap-1 rounded-[20px] border-2 border-dashed border-line-strong bg-cream font-display text-[17px]`}>
               소식 더 보기
               <span className="font-sans text-sm text-muted">{more}개 더</span>
             </Link>
@@ -450,7 +451,7 @@ const NEWS_CARD_W = "w-[min(264px,80%)]";
 const NEWS_CARD_H = "min-h-[125px]";
 
 /**
- * 실시간 가게소식 한 칸: 종류(공지 · 소식 · 임시휴무 · 외출 중 …)와 가게 이름, 내용 두 줄, 올린 사람과 시각.
+ * 실시간 가게소식 한 칸: 종류(영업중 · 임시휴무 · 외출 중 …)와 가게 이름, 내용 두 줄, 올린 사람과 시각.
  * 작은 칸은 올린 사람·시각을 맨 아래에 두고, 가로를 다 쓰는 칸(wide)은 첫 줄 오른쪽에 둔다
  */
 function NewsCard({ item: f, wide }: { item: FeedItem; wide: boolean }) {

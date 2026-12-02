@@ -31,26 +31,44 @@ const TONE_HOLIDAY = { bg: "#FBE3E1", fg: "#A4423F", border: "#E5A29E", dot: "#D
 export const SIGN_STYLES: Record<SignKind, SignStyle> = {
   open: { chip: "영업중", title: "오늘도 열었어요", button: "영업 중이에요", ...TONE_OPEN, mood: "happy", moodAlt: "신난 오소리" },
   closed_today: { chip: "오늘 휴무", title: "오늘은 쉬어요", button: "오늘 쉬어요", ...TONE_HOLIDAY, mood: "rest", moodAlt: "쉬고 있는 오소리" },
-  late_open: { chip: "늦게 열어요", title: "조금 늦게 열어요", button: "늦게 열어요", ...TONE_WARN, mood: "move", moodAlt: "가게로 가는 오소리" },
+  early_open: { chip: "일찍 열어요", title: "오늘은 일찍 열어요", button: "오늘 일찍 열어요", ...TONE_WARN, mood: "happy", moodAlt: "신난 오소리" },
+  late_open: { chip: "늦게 열어요", title: "조금 늦게 열어요", button: "오늘 늦게 열어요", ...TONE_WARN, mood: "move", moodAlt: "가게로 가는 오소리" },
+  break: { chip: "잠깐 쉬어요", title: "잠깐 쉬고 있어요", button: "잠깐 쉬어요", ...TONE_WARN, mood: "rest", moodAlt: "쉬고 있는 오소리" },
   sold_out: { chip: "재료 소진", title: "재료가 다 떨어졌어요", button: "재료 소진", ...TONE_WARN, mood: "surprise", moodAlt: "놀란 오소리" },
-  early_close: { chip: "일찍 닫아요", title: "오늘은 일찍 닫아요", button: "일찍 닫아요", ...TONE_WARN, mood: "smile", moodAlt: "웃는 오소리" },
+  early_close: { chip: "일찍 닫아요", title: "오늘은 일찍 닫아요", button: "오늘 일찍 닫아요", ...TONE_WARN, mood: "smile", moodAlt: "웃는 오소리" },
   out: { chip: "외출 중", title: "잠깐 외출 중이에요", button: "외출 중", ...TONE_WARN, mood: "move", moodAlt: "나가는 오소리" },
   temp_closed: { chip: "임시휴무", title: "임시휴무 중이에요", button: "", ...TONE_HOLIDAY, mood: "rest", moodAlt: "쉬고 있는 오소리" },
   checking: { chip: "확인 중", title: "사장님께 확인 중이에요", button: "", ...TONE_WARN, mood: "curious", moodAlt: "궁금한 오소리" },
   none: { chip: "소식 없음", title: "아직 오늘 소식이 없어요", button: "", ...TONE_CLOSED, mood: "basic", moodAlt: "오소리" },
 };
 
+/** 팻말의 문구와 색. DB 에 새 종류가 먼저 생겨 모르는 값이 와도 화면이 깨지지 않게 "소식 없음"으로 받는다 */
+export function signStyle(sign: SignKind): SignStyle {
+  return SIGN_STYLES[sign] ?? SIGN_STYLES.none;
+}
+
 /** 영업 상태 칩. 공지 칩과 같은 색을 써서 어디서 나온 상태든 같은 모양으로 보인다 */
 function scheduleChip(label: string, s: SignStyle) {
   return { label, bg: s.bg, fg: s.fg, border: s.border, dot: s.dot };
 }
+/**
+ * 영업 상태의 글자와 색 (ADR-038). 문을 열지 않은 때를 셋으로 나눠 말한다:
+ * 오늘 여는 시각 전은 "영업 전", 영업시간과 영업시간 사이는 "쉬는 시간", 오늘 영업을 마친 뒤는 "영업종료"
+ */
 export const SCHEDULE_STYLES: Record<ScheduleStatus, { label: string; bg: string; fg: string; border: string; dot: string }> = {
   open: scheduleChip(SIGN_STYLES.open.chip, SIGN_STYLES.open),
+  before_open: scheduleChip("영업 전", SIGN_STYLES.none),
+  break_time: scheduleChip("쉬는 시간", SIGN_STYLES.break),
   closed: scheduleChip("영업종료", SIGN_STYLES.none),
   regular_holiday: scheduleChip("정기휴일", SIGN_STYLES.late_open),
   temp_closed: scheduleChip(SIGN_STYLES.temp_closed.chip, SIGN_STYLES.temp_closed),
   unknown: scheduleChip("영업시간 정보 없음", SIGN_STYLES.none),
 };
+
+/** 영업 상태의 글자와 색. 모르는 값이 와도 화면이 깨지지 않게 "영업시간 정보 없음"으로 받는다 */
+export function scheduleStyle(status: ScheduleStatus) {
+  return SCHEDULE_STYLES[status] ?? SCHEDULE_STYLES.unknown;
+}
 
 /** 어디서 나온 상태인지 함께 보여 준다. 시간으로 계산한 값은 실제와 다를 수 있다 */
 export const SCHEDULE_BASIS = { hours: "등록한 영업시간 기준", notice: "오늘 알림 기준" } as const;
@@ -63,11 +81,26 @@ export const PHOTO_CATEGORIES: { id: PhotoCategory; label: string }[] = [
 
 export const STORE_CATEGORIES = CATEGORIES.map((c) => c.name);
 
-/** 사장님 공지 버튼 순서 */
-export const NOTICE_KINDS: NoticeKind[] = ["open", "closed_today", "late_open", "sold_out", "early_close", "out"];
+/**
+ * 내 가게의 "오늘 소식" 버튼 순서 (ADR-038). 영업 중 · 오늘 휴무는 그 위 "오늘의 가게 상태"의 두 칸으로 고른다.
+ * 눌려 있는 버튼을 다시 누르면 그 알림을 취소한다 (cancel_notice)
+ */
+export const QUICK_KINDS: NoticeKind[] = ["early_open", "late_open", "break", "sold_out", "out", "early_close"];
+
+/** 옥천신문이 대신 올릴 때의 버튼 순서: 가게 상태 두 칸이 없는 화면이라 영업 중 · 오늘 쉬어요까지 함께 둔다 */
+export const NOTICE_KINDS: NoticeKind[] = ["open", "closed_today", ...QUICK_KINDS];
 
 /** 시각을 함께 고를 수 있는 공지 */
-export const TIMED_KINDS: NoticeKind[] = ["late_open", "early_close", "out"];
+export const TIMED_KINDS: NoticeKind[] = ["early_open", "late_open", "break", "out", "early_close"];
+
+/** 시각을 고를 때 묻는 말 (몰라도 된다) */
+export const TIME_QUESTIONS: Partial<Record<NoticeKind, string>> = {
+  early_open: "몇 시에 여세요?",
+  late_open: "몇 시에 여세요?",
+  break: "몇 시까지 쉬세요?",
+  out: "몇 시에 돌아오세요?",
+  early_close: "몇 시에 닫으세요?",
+};
 
 export const SOURCE_STYLES: Record<Source, { label: string; fg: string; bg: string }> = {
   owner: { label: "사장님", fg: "#4E6E44", bg: "#E6F0DF" },
@@ -110,21 +143,24 @@ export function formatClock(time: string): string {
 
 /** 팻말 큰 문구. 시각이 있으면 덧붙인다 */
 export function signTitle(sign: SignKind, atTime: string | null): string {
-  const base = SIGN_STYLES[sign].title;
+  const base = signStyle(sign).title;
   if (!atTime) return base;
-  if (sign === "late_open") return `${formatClock(atTime)}에 열어요`;
+  if (sign === "late_open" || sign === "early_open") return `${formatClock(atTime)}에 열어요`;
   if (sign === "early_close") return `${formatClock(atTime)}에 닫아요`;
   if (sign === "out") return `${formatClock(atTime)}에 돌아와요`;
+  if (sign === "break") return `${formatClock(atTime)}까지 쉬어요`;
   return base;
 }
 
 /** 칩 문구 (목록용, 짧게) */
 export function signChip(sign: SignKind, atTime: string | null): string {
-  const base = SIGN_STYLES[sign].chip;
+  const base = signStyle(sign).chip;
   if (!atTime) return base;
-  if (sign === "late_open") return `${formatClock(atTime).replace(/^(오전|오후) /, "")} 오픈`;
-  if (sign === "early_close") return `${formatClock(atTime).replace(/^(오전|오후) /, "")} 마감`;
-  if (sign === "out") return `${formatClock(atTime).replace(/^(오전|오후) /, "")}까지 외출`;
+  const clock = formatClock(atTime).replace(/^(오전|오후) /, "");
+  if (sign === "late_open" || sign === "early_open") return `${clock} 오픈`;
+  if (sign === "early_close") return `${clock} 마감`;
+  if (sign === "out") return `${clock}까지 외출`;
+  if (sign === "break") return `${clock}까지 쉬어요`;
   return base;
 }
 
@@ -132,7 +168,7 @@ export function signChip(sign: SignKind, atTime: string | null): string {
 export function castLine(kind: NoticeKind, atTime: string | null, memo: string | null): string {
   if (memo) return memo;
   if (atTime && TIMED_KINDS.includes(kind)) return signTitle(kind, atTime);
-  return SIGN_STYLES[kind].button;
+  return signStyle(kind).button;
 }
 
 /** "2026-11-07" → "11월 7일" */
@@ -164,7 +200,7 @@ export function feedTag(f: Pick<FeedItem, "item_type" | "kind">): { label: strin
     // 공지는 노랑(yellow · ink), 소식은 연초록(sage-soft · sage-deep)
     return f.kind === "notice" ? { label: "공지", bg: "#F5C96A", fg: "#5B4636" } : { label: "소식", bg: "#E6F0DF", fg: "#4A6340" };
   }
-  const s = f.item_type === "closure" ? SIGN_STYLES.temp_closed : (SIGN_STYLES[f.kind as SignKind] ?? SIGN_STYLES.none);
+  const s = f.item_type === "closure" ? SIGN_STYLES.temp_closed : signStyle(f.kind as SignKind);
   return { label: s.chip, bg: s.bg, fg: s.fg };
 }
 

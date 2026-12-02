@@ -9,7 +9,7 @@ import { showsStoreMenu } from "@/lib/intent";
 import { kakaoEnv } from "@/lib/kakao";
 import { createClient } from "@/lib/supabase/server";
 import type { OwnerHome } from "@/lib/types";
-import { KakaoLogin } from "./KakaoLogin";
+import { KakaoLogin } from "../KakaoLogin";
 
 export const dynamic = "force-dynamic";
 

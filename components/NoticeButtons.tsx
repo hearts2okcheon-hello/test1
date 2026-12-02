@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { nextHalfHour } from "@/lib/clock";
 import { errorMessage } from "@/lib/errors";
-import { MEMO_MAX, NOTICE_KINDS, PROXY_MEMO_CHIPS, SIGN_STYLES, TIMED_KINDS, formatClock } from "@/lib/signs";
+import { MEMO_MAX, NOTICE_KINDS, PROXY_MEMO_CHIPS, QUICK_KINDS, SIGN_STYLES, TIMED_KINDS, TIME_QUESTIONS, formatClock } from "@/lib/signs";
 import { createClient } from "@/lib/supabase/client";
 import { seoulClock } from "@/lib/time";
 import type { NoticeKind, OwnerNotice } from "@/lib/types";
@@ -13,7 +13,9 @@ import { useToast } from "./Toast";
 
 /**
  * 원탭 공지 (MVP ①). 누르면 바로 방송, 5분 안에 되돌리기.
- * 사장님 화면과 옥천신문 대리 등록(proxy)이 같이 쓴다. 쪽지 한 줄 더하기는 대리 등록에서만 보인다
+ * 켜진 버튼을 다시 누르면 그 알림을 취소한다: 알림이 지워지고 가게 상태는 앞의 것으로 돌아간다 (cancel_notice, ADR-038).
+ * 사장님 화면과 옥천신문 대리 등록(proxy)이 같이 쓴다. 사장님 화면에는 여섯 가지(영업 중 · 오늘 휴무는 "오늘의 가게 상태"에서 고른다),
+ * 대리 등록에는 여덟 가지와 쪽지 한 줄 더하기가 보인다
  */
 export function NoticeButtons({ storeId, current, proxy = false }: { storeId: string; current: OwnerNotice | null; proxy?: boolean }) {
   const router = useRouter();
@@ -22,9 +24,15 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
   const [askTime, setAskTime] = useState<NoticeKind | null>(null);
   const [memo, setMemo] = useState("");
   const [time, setTime] = useState(() => nextHalfHour(seoulClock()));
+  // 누르는 즉시 버튼을 켜고 끈다. 저장이 끝나 새 자료가 오면(지금 알림이 바뀌면) 그 자료를 따른다
+  const [shown, setShown] = useState<{ kind: NoticeKind | null } | null>(null);
+  useEffect(() => setShown(null), [current?.id]);
+  const pressed = shown ? shown.kind : (current?.kind ?? null);
+  const kinds = proxy ? NOTICE_KINDS : QUICK_KINDS;
 
   async function post(kind: NoticeKind, atTime: string | null = null) {
     setBusy(true);
+    setShown({ kind });
     try {
       const supabase = createClient();
       const { data: id, error } = await supabase.rpc("post_notice", { p_store_id: storeId, p_kind: kind, p_at_time: atTime });
@@ -38,6 +46,25 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
       );
       router.refresh();
     } catch (e) {
+      setShown(null);
+      show(errorMessage(e), "think");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** 켜진 버튼을 다시 눌렀을 때: 그 알림을 지우고 앞의 상태로 돌아간다 */
+  async function cancel(notice: OwnerNotice) {
+    setBusy(true);
+    setShown({ kind: null });
+    setAskTime(null);
+    try {
+      const { error } = await createClient().rpc("cancel_notice", { p_notice_id: notice.id });
+      if (error) throw error;
+      show("알림을 취소했어요. 가게 상태가 앞의 것으로 돌아갔어요.", "smile");
+      router.refresh();
+    } catch (e) {
+      setShown(null);
       show(errorMessage(e), "think");
     } finally {
       setBusy(false);
@@ -77,24 +104,33 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-0.5">
           <h2 className="font-display text-[22px] font-normal">오늘 소식, 누르면 바로 방송돼요</h2>
-          <span className="text-[13px] text-muted">글을 쓰지 않아도 돼요. 하나만 고르세요.</span>
+          <span className="text-base leading-snug break-keep text-muted">하나만 누르세요. 다시 누르면 취소돼요.</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          {NOTICE_KINDS.map((k) => {
+          {kinds.map((k) => {
             const s = SIGN_STYLES[k];
-            const on = current?.kind === k;
+            const on = pressed === k;
             return (
               <button
                 key={k}
                 type="button"
                 disabled={busy}
                 aria-pressed={on}
-                onClick={() => post(k)}
-                className="flex min-h-[68px] items-center justify-center gap-2 rounded-[20px] border-2 px-2"
-                style={{ background: on ? s.bg : "#FFFDF8", borderColor: on ? s.fg : "#E8DCC8" }}
+                onClick={() => (on && current?.kind === k ? cancel(current) : post(k))}
+                className="flex min-h-[68px] items-center gap-2.5 rounded-[20px] border-2 px-3.5 text-left transition-colors duration-100"
+                style={{ background: on ? s.bg : "#FFFDF8", borderColor: on ? s.fg : "#E8DCC8", color: on ? s.fg : undefined }}
               >
-                <span aria-hidden className="size-3.5 shrink-0 rounded-full" style={{ background: s.dot }} />
-                <span className="text-lg font-bold">{s.button}</span>
+                {/* 켜진 버튼은 색만이 아니라 체크 표시로도 알린다. 꺼진 버튼의 동그라미와 같은 자리라 글자가 밀리지 않는다 */}
+                <span aria-hidden className="flex size-[18px] shrink-0 items-center justify-center rounded-full" style={on ? { background: s.fg } : undefined}>
+                  {on ? (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFDF8" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  ) : (
+                    <span className="size-3.5 rounded-full" style={{ background: s.dot }} />
+                  )}
+                </span>
+                <span className="text-lg leading-tight font-bold break-keep">{s.button}</span>
               </button>
             );
           })}
@@ -104,7 +140,7 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
       {askTime && (
         <section className="flex flex-col gap-2 rounded-[22px] border-2 border-yellow-line bg-cream px-4 py-3.5">
           <span className="font-display text-lg">
-            {askTime === "late_open" ? "몇 시에 여세요?" : askTime === "out" ? "몇 시에 돌아오세요?" : "몇 시에 닫으세요?"}{" "}
+            {TIME_QUESTIONS[askTime] ?? "몇 시인가요?"}{" "}
             <span className="font-sans text-[13px] text-muted">(몰라도 괜찮아요)</span>
           </span>
           <TimeWheel value={time} onChange={setTime} label="시간 고르기" />

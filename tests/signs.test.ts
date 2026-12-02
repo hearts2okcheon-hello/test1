@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { NOTICE_KINDS, REPORT_KINDS, REPORT_STYLES, SIGN_STYLES, castLine, formatClock, signChip, signTitle, timeOptions } from "@/lib/signs";
+import {
+  NOTICE_KINDS,
+  QUICK_KINDS,
+  REPORT_KINDS,
+  REPORT_STYLES,
+  SCHEDULE_STYLES,
+  SIGN_STYLES,
+  TIMED_KINDS,
+  TIME_QUESTIONS,
+  castLine,
+  formatClock,
+  scheduleStyle,
+  signChip,
+  signStyle,
+  signTitle,
+  timeOptions,
+} from "@/lib/signs";
+import type { ScheduleStatus, SignKind } from "@/lib/types";
 
 describe("팻말 문구", () => {
   it("모든 상태에 칩·제목·색이 있다 (T-BADGE-04: 색 + 글자)", () => {
@@ -15,8 +32,21 @@ describe("팻말 문구", () => {
     expect(SIGN_STYLES.none.title).not.toContain("영업");
   });
 
-  it("공지 버튼 6종 (외출 중 포함)", () => {
-    expect(NOTICE_KINDS.map((k) => SIGN_STYLES[k].button)).toEqual(["영업 중이에요", "오늘 쉬어요", "늦게 열어요", "재료 소진", "일찍 닫아요", "외출 중"]);
+  it("내 가게의 오늘 소식 버튼 6종: 영업 중 · 오늘 휴무는 위의 '오늘의 가게 상태'에 있다 (T-QUICK-06)", () => {
+    expect(QUICK_KINDS.map((k) => SIGN_STYLES[k].button)).toEqual(["오늘 일찍 열어요", "오늘 늦게 열어요", "잠깐 쉬어요", "재료 소진", "외출 중", "오늘 일찍 닫아요"]);
+  });
+
+  it("옥천신문이 대신 올릴 때는 영업 중 · 오늘 쉬어요까지 8종 (T-QUICK-06)", () => {
+    expect(NOTICE_KINDS.map((k) => SIGN_STYLES[k].button)).toEqual([
+      "영업 중이에요",
+      "오늘 쉬어요",
+      "오늘 일찍 열어요",
+      "오늘 늦게 열어요",
+      "잠깐 쉬어요",
+      "재료 소진",
+      "외출 중",
+      "오늘 일찍 닫아요",
+    ]);
   });
 
   it("시각이 있으면 덧붙인다 (T-SIGN-09)", () => {
@@ -27,10 +57,51 @@ describe("팻말 문구", () => {
     expect(signChip("open", null)).toBe("영업중");
   });
 
+  it("일찍 열어요 · 잠깐 쉬어요도 외출 중처럼 시각을 고를 수 있다 (T-QUICK-07)", () => {
+    expect(TIMED_KINDS).toEqual(expect.arrayContaining(["early_open", "late_open", "break", "out", "early_close"]));
+    expect(TIMED_KINDS).not.toContain("sold_out");
+    expect(TIME_QUESTIONS.early_open).toBe("몇 시에 여세요?");
+    expect(TIME_QUESTIONS.break).toBe("몇 시까지 쉬세요?");
+    expect(TIME_QUESTIONS.out).toBe("몇 시에 돌아오세요?");
+    expect(signTitle("early_open", "08:00")).toBe("오전 8시에 열어요");
+    expect(signTitle("early_open", null)).toBe("오늘은 일찍 열어요");
+    expect(signChip("early_open", "08:30")).toBe("8시 30분 오픈");
+    expect(signTitle("break", "14:00")).toBe("오후 2시까지 쉬어요");
+    expect(signTitle("break", null)).toBe("잠깐 쉬고 있어요");
+    expect(signChip("break", "14:00")).toBe("2시까지 쉬어요");
+    expect(signChip("break", null)).toBe("잠깐 쉬어요");
+  });
+
   it("마을방송 한 줄은 쪽지가 먼저", () => {
     expect(castLine("open", null, "반값 할인!")).toBe("반값 할인!");
     expect(castLine("closed_today", null, null)).toBe("오늘 쉬어요");
     expect(castLine("late_open", "11:00", null)).toBe("오전 11시에 열어요");
+    expect(castLine("break", "14:00", null)).toBe("오후 2시까지 쉬어요");
+  });
+});
+
+describe("영업 상태 문구 (T-QUICK-08)", () => {
+  it("문 열기 전은 영업 전, 영업시간 사이는 쉬는 시간, 마친 뒤는 영업종료", () => {
+    expect(SCHEDULE_STYLES.before_open.label).toBe("영업 전");
+    expect(SCHEDULE_STYLES.break_time.label).toBe("쉬는 시간");
+    expect(SCHEDULE_STYLES.closed.label).toBe("영업종료");
+    expect(SCHEDULE_STYLES.open.label).toBe("영업중");
+  });
+
+  it("모든 상태에 글자와 색이 있다 (색만으로 구분하지 않는다)", () => {
+    for (const s of Object.values(SCHEDULE_STYLES)) {
+      expect(s.label).not.toBe("");
+      expect(s.fg).not.toBe(s.bg);
+    }
+  });
+
+  it("모르는 값이 와도 화면이 깨지지 않는다: 상태는 '영업시간 정보 없음', 팻말은 '소식 없음'으로", () => {
+    expect(scheduleStyle("someday" as ScheduleStatus)).toBe(SCHEDULE_STYLES.unknown);
+    expect(scheduleStyle("before_open")).toBe(SCHEDULE_STYLES.before_open);
+    expect(signStyle("someday" as SignKind)).toBe(SIGN_STYLES.none);
+    expect(signStyle("break")).toBe(SIGN_STYLES.break);
+    expect(signChip("someday" as SignKind, "10:00")).toBe("소식 없음");
+    expect(signTitle("someday" as SignKind, null)).toBe(SIGN_STYLES.none.title);
   });
 });
 

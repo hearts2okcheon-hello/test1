@@ -16,6 +16,11 @@ describe("ownerStatus: 오늘 알린 것이 없으면 영업시간으로 계산�
     expect(ownerStatus(store("none", "closed"), null)).toMatchObject({ label: "영업종료", auto: true, on: null });
   });
 
+  it("여는 시각 전이면 영업 전, 영업시간 사이면 쉬는 시간 (T-QUICK-08)", () => {
+    expect(ownerStatus(store("none", "before_open"), null)).toMatchObject({ label: "영업 전", auto: true, on: null });
+    expect(ownerStatus(store("none", "break_time"), null)).toMatchObject({ label: "쉬는 시간", auto: true, on: null });
+  });
+
   it("쉬는 요일이면 정기휴일", () => {
     expect(ownerStatus(store("none", "regular_holiday"), null)).toMatchObject({ label: "정기휴일", auto: true, on: null });
   });
@@ -49,6 +54,16 @@ describe("ownerStatus: 오늘 알린 것이 있으면 그 알림을 보여 준�
     const s = ownerStatus(store("late_open", "closed", "10:30:00"), null);
     expect(s.label).toBe("10시 30분 오픈");
     expect(s).toMatchObject({ auto: false, on: null, hint: null });
+  });
+
+  it("일찍 열어요 · 잠깐 쉬어요도 알린 그대로 보여 준다 (T-QUICK-07)", () => {
+    expect(ownerStatus(store("early_open", "before_open", "08:00:00"), null)).toMatchObject({ label: "8시 오픈", auto: false, on: null });
+    expect(ownerStatus(store("break", "break_time", "14:00:00"), null)).toMatchObject({ label: "2시까지 쉬어요", auto: false, on: null });
+    expect(ownerStatus(store("break", "break_time"), null).label).toBe("잠깐 쉬어요");
+  });
+
+  it("모르는 영업 상태가 와도 깨지지 않는다 (T-QUICK-08)", () => {
+    expect(ownerStatus(store("none", "someday" as ScheduleStatus), null)).toMatchObject({ label: "영업시간 정보 없음", auto: true, on: null });
   });
 });
 

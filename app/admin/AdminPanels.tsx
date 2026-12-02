@@ -12,7 +12,7 @@ import { deleteStoreWithPhotos } from "@/lib/admin-store";
 import { askDelete } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { formatPhone, parseHours } from "@/lib/hours";
-import { SIGN_STYLES, STORE_CATEGORIES } from "@/lib/signs";
+import { STORE_CATEGORIES, signStyle } from "@/lib/signs";
 import { createClient } from "@/lib/supabase/client";
 import type { OwnerNotice, QueueItem, StoreSign, Weekday } from "@/lib/types";
 
@@ -41,7 +41,7 @@ export function QueueList({ items }: { items: QueueItem[] }) {
         <div key={q.report_id} className="flex flex-col gap-1.5">
           <span className="text-xs font-bold text-muted">
             {q.reason === "conflict" && q.notice_kind
-              ? `엇갈림 — 지금 팻말은 "${SIGN_STYLES[q.notice_kind].chip}"`
+              ? `엇갈림 — 지금 팻말은 "${signStyle(q.notice_kind).chip}"`
               : "무응답 — 30분 넘게 사장님 답이 없어요"}
           </span>
           <ConfirmCard kind={q.report_kind} createdAt={q.report_created_at} agreeCount={q.agree_count} storeName={q.store_name} busy={busy} onAnswer={(yes) => answer(q.report_id, yes)} />
@@ -100,7 +100,7 @@ export function StoreManager({ stores, notices }: { stores: StoreSign[]; notices
           <option value="">가게를 고르세요</option>
           {stores.map((s) => (
             <option key={s.store_id} value={s.store_id}>
-              {s.name} — {SIGN_STYLES[s.sign].chip}
+              {s.name} — {signStyle(s.sign).chip}
             </option>
           ))}
         </select>

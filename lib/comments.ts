@@ -29,3 +29,15 @@ export function latestComments<T>(comments: T[], expanded: boolean, page: number
   if (expanded || comments.length <= page) return { shown: comments, more: 0 };
   return { shown: comments.slice(comments.length - page), more: comments.length - page };
 }
+
+/** 답글을 접고 펴는 버튼에 적는 글 */
+export function repliesLabel(count: number, open: boolean): string {
+  return open ? "답글 숨기기" : `답글 ${count}개 보기`;
+}
+
+/**
+ * 이 댓글의 답글이 펼쳐져 보이는가. 답글은 처음에 접혀 있고, 펼친 댓글(opened)과 지금 답글을 쓰고 있는 댓글(replyingTo)만 펼친다
+ */
+export function repliesOpen(threadId: string, opened: string[], replyingTo: string | null): boolean {
+  return replyingTo === threadId || opened.includes(threadId);
+}

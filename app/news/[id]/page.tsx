@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { BackButton } from "@/components/BackButton";
 import { PageView } from "@/components/PageView";
 import { PlazaPostView } from "@/components/PlazaPostView";
 import type { PlazaPostDetail } from "@/lib/plaza";
@@ -9,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** 동네 이야기(주민 글) 하나를 전체 화면으로 보고 공감·댓글을 남긴다 */
+/** 동네 이야기(주민 글) 하나를 전체 화면으로 보고 공감·댓글을 남긴다. 화면의 머리 · 글 · 아래 댓글 칸은 PlazaPostView 가 그린다 */
 export default async function CommunityPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -22,13 +21,7 @@ export default async function CommunityPostPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <header className="flex items-center gap-2.5 px-5 pt-4 pb-2">
-        <BackButton />
-        <h1 className="font-display text-[21px] font-normal">동네 이야기</h1>
-      </header>
-      <main className="flex flex-1 flex-col gap-[18px] px-5 pt-1 pb-6">
-        <PlazaPostView post={post} signedIn={signedIn} isAdmin={admin.data === true && signedIn} />
-      </main>
+      <PlazaPostView post={post} signedIn={signedIn} isAdmin={admin.data === true && signedIn} />
       <PageView />
     </>
   );

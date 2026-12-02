@@ -50,7 +50,9 @@ export function sectionsInTab<T extends Pick<StoreSign, "category">>(stores: T[]
 }
 
 /**
- * 그 탭의 "실시간 가게소식": 지금 유효한 글만, 가게마다 가장 새 것 하나, 새로 올라온 순서.
+ * 그 탭의 "실시간 가게소식": 지금 유효한 알림만, 가게마다 가장 새 것 하나, 새로 올라온 순서.
+ * "지금 영업 중 · 오늘 쉽니다 · 외출 중"처럼 그날 확인이 필요한 짧은 상태 알림과 임시휴무만 온다 (ADR-038).
+ * 사장님이 내용을 담아 쓴 글(개업 · 신메뉴 · 행사)은 소통광장의 사장님 소식에서 본다.
  * 비어 있으면 홈에서 그 칸을 아예 그리지 않는다
  */
 export function feedInTab(feed: FeedItem[], stores: Pick<StoreSign, "store_id" | "category">[], id: HomeTabId): FeedItem[] {
@@ -60,8 +62,10 @@ export function feedInTab(feed: FeedItem[], stores: Pick<StoreSign, "store_id" |
   return latestPerStore(current.filter((f) => mine.has(f.store_id)));
 }
 
-/** 실시간 가게소식 줄에 놓는 글 수. 더 있으면 줄 끝의 "소식 더 보기"가 소통광장의 사장님 소식으로 넘긴다 */
+/** 실시간 가게소식 줄에 놓는 알림 수. 더 있으면 줄 끝의 "소식 더 보기"가 전체 가게 목록으로 넘긴다 */
 export const FEED_SHELF = 10;
+/** 줄 끝 "소식 더 보기"가 가는 곳: 가게마다 지금 상태가 보이는 전체 가게 목록 */
+export const FEED_MORE_HREF = "/stores";
 
 /**
  * 옆으로 넘겨 보는 실시간 가게소식 줄 (ADR-026).

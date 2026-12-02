@@ -1,9 +1,9 @@
-import { SIGN_STYLES, signChip } from "@/lib/signs";
+import { signChip, signStyle } from "@/lib/signs";
 import type { SignKind } from "@/lib/types";
 
 /** 나무 팻말처럼 살짝 기울인 상태 표시. 색 + 글자, 확인 중은 점선 */
 export function SignChip({ sign, atTime = null, className = "" }: { sign: SignKind; atTime?: string | null; className?: string }) {
-  const s = SIGN_STYLES[sign];
+  const s = signStyle(sign);
   return (
     <span
       className={`ok-sign ${className}`}

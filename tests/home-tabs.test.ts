@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEED_SHELF, HOME_TABS, LIST_TABS, feedInTab, feedShelf, neighborHomeTab, neighborListTab, sectionsInTab, storesInTab, tabDirection } from "@/lib/homeTabs";
+import { FEED_MORE_HREF, FEED_SHELF, HOME_TABS, LIST_TABS, feedInTab, feedShelf, neighborHomeTab, neighborListTab, sectionsInTab, storesInTab, tabDirection } from "@/lib/homeTabs";
 import { innerPagerTakes, setInnerPager, shouldCommitSwipe } from "@/lib/swipe";
 import type { FeedItem, StoreSign } from "@/lib/types";
 
@@ -90,6 +90,9 @@ describe("실시간 가게소식을 옆으로 넘겨 보는 줄 (T-HOME-06)", ()
   });
   it("올라온 글이 없으면 놓을 것도 없다", () => {
     expect(feedShelf([])).toEqual({ total: 0, shown: [], more: 0 });
+  });
+  it("줄 끝의 더 보기는 전체 가게 목록으로 간다: 사장님이 쓴 글은 여기 없으니 소통광장으로 보내지 않는다 (T-QUICK-05)", () => {
+    expect(FEED_MORE_HREF).toBe("/stores");
   });
 });
 

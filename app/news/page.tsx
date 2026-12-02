@@ -12,16 +12,17 @@ import { NewsList } from "./NewsList";
 export const dynamic = "force-dynamic";
 
 /**
- * 소통광장 (ADR-018, ADR-023, ADR-035): 맨 위에 광고 배너, 그 아래 "우리동네 소식".
- * 줄에서 옥천신문(최근 기사) · 동네 이야기를 고른다. 동네 이야기에는 주민 글과 사장님이 쓴 글이 함께 나온다.
- * ?tab= 으로 처음 열 줄을 정할 수 있다 (없어진 사장님 소식 · 이웃 제보 줄의 예전 주소는 동네 이야기로 연다)
+ * 소통광장 (ADR-018, ADR-023, ADR-035, ADR-039): 맨 위에 광고 배너, 그 아래 "우리동네 소식".
+ * 줄에서 옥천신문(최근 기사) · 동네 이야기(주민 글) · 사장님 소식(사장님이 쓴 가게 소식 · 공지)을 고른다.
+ * ?tab= 으로 처음 열 줄을 정할 수 있다 (없어진 이웃 제보 줄의 예전 주소는 동네 이야기로 연다)
  */
 export default async function PlazaPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
   const supabase = await createClient();
-  const [recent, plaza, auth, admin, owner] = await Promise.all([
+  const [recent, stories, storePosts, auth, admin, owner] = await Promise.all([
     getRecentNews(),
-    supabase.rpc("get_plaza_posts", { p_limit: 60 }),
+    supabase.rpc("get_plaza_posts", { p_limit: 60, p_kind: "story" }),
+    supabase.rpc("get_plaza_posts", { p_limit: 60, p_kind: "store" }),
     supabase.auth.getUser(),
     // 관리자는 남의 글도 지울 수 있다 (점 세 개 메뉴)
     supabase.rpc("okc_is_admin"),
@@ -37,7 +38,7 @@ export default async function PlazaPage({ searchParams }: { searchParams: Promis
           <Osori mood="talk" size={72} />
           <div className="flex min-w-0 flex-col gap-0.5">
             <h1 className="font-display text-[26px] font-normal">소통광장</h1>
-            <p className="text-[13px] text-muted">옥천신문 기사를 보고, 동네 이야기를 나눠요</p>
+            <p className="text-[13px] text-muted">옥천신문 기사와 가게 소식을 보고, 동네 이야기를 나눠요</p>
           </div>
         </header>
 
@@ -46,7 +47,8 @@ export default async function PlazaPage({ searchParams }: { searchParams: Promis
         <section aria-labelledby="community-title" className="flex flex-col gap-3">
           <h2 id="community-title" className="font-display text-[22px] font-normal">우리동네 소식</h2>
           <NewsList
-            plaza={(plaza.data ?? []) as PlazaPost[]}
+            stories={(stories.data ?? []) as PlazaPost[]}
+            storePosts={(storePosts.data ?? []) as PlazaPost[]}
             isAdmin={admin.data === true && signedIn}
             signedIn={signedIn}
             news={recent.news}

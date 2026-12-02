@@ -23,10 +23,10 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS · Supabase (Postgres + Au
 
 ## 코딩 원칙
 
-- **영업 상태도 한 곳에만.** 영업중·영업종료·정기휴일·임시휴무는 DB 함수 `okc_schedule_status` 하나에서 계산한다.
+- **영업 상태도 한 곳에만.** 영업중·영업 전·쉬는 시간·영업종료·정기휴일·임시휴무는 DB 함수 `okc_schedule_status` 하나에서 계산한다 (ADR-038). 화면은 받은 값을 `lib/signs.ts`의 `scheduleStyle` · `signStyle`로 글자와 색으로 바꾸기만 한다.
 - **팻말 규칙은 한 곳에만.** design §3.3의 결정 순서는 DB 함수 `current_sign(store_id)` 하나에만 구현한다. `get_store_signs`, `get_store_detail`, `get_owner_home`, `get_today_feed`는 이 함수를 호출만 하고, 화면 코드에서 상태를 다시 추론하지 않는다.
 - **상태가 바뀌는 쓰기는 RPC로.** 공지·제보·확인·인증·가게 등록은 design §6의 RPC로만. 클라이언트에서 테이블에 직접 insert/update 하지 않는다.
-- **'오늘'은 서울 시각으로 DB에서 계산한다.** 공지 만료는 "당일 자정" = 다음 날 00:00(Asia/Seoul)이며("영업 중이에요"만 오늘 닫는 시각 — ADR-033), 클라이언트 시계·UTC 날짜로 만료를 판단하지 않는다.
+- **'오늘'은 서울 시각으로 DB에서 계산한다.** 공지 만료는 "당일 자정" = 다음 날 00:00(Asia/Seoul)이며("영업 중이에요"는 오늘 닫는 시각 — ADR-033, "일찍 열어요"는 평소 여는 시각 — ADR-038), 클라이언트 시계·UTC 날짜로 만료를 판단하지 않는다.
 - **TDD.** todo의 작업을 시작할 때 test.md의 해당 ID 테스트를 먼저 쓰고, 실패를 확인한 뒤 구현한다.
 - **사장님 화면은 70대 기준.** 버튼 높이 64px 이상, 본문 18px 이상, 한 화면 한 가지 일, 글쓰기는 선택.
 - **상태는 색 + 글자.** 색만으로 구분하지 않는다. 색·문구·표정은 `lib/signs.ts` 한 곳에서 가져온다.
@@ -56,7 +56,7 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS · Supabase (Postgres + Au
 - 사장님 전화번호(`owner_codes.phone`)나 코드를 저장소 파일에 넣거나, 관리자 외 응답에 내보내는 것
 - 비공개 전화번호(`phone_public = false`)를 화면·API 응답에 노출하는 것 (ADR-010)
 - `askDelete` 확인 창 없이 삭제하는 것 (왼쪽 예, 오른쪽 아니오)
-- 동네 이야기 작성자의 계정을 사유 기록(`admin_reveal_community_author`) 없이 보여 주는 것. 주민 글은 익명, 댓글은 글마다의 익명 번호(익명1, 익명2 …)로만 보인다 (ADR-035, ADR-037)
+- 동네 이야기 작성자의 계정을 사유 기록(`admin_reveal_community_author`) 없이 보여 주는 것. 주민 글은 익명 또는 글쓴이가 고른 닉네임, 댓글은 글마다의 익명 번호(익명1, 익명2 …)로만 보인다 (ADR-035, ADR-037, ADR-039)
 - 댓글 작성자 id(`author_id`)를 화면·API 응답에 노출하는 것
 - 내 정보(이름·사는 곳·전화번호)를 본인·관리자 밖의 화면·API 응답에 노출하는 것, 비공개 가게 번호(`store_phone_public = false`)를 노출하는 것 (ADR-014)
 - `.env*`·Supabase service role key를 커밋하거나 클라이언트 코드에서 쓰는 것

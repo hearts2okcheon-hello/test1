@@ -107,7 +107,7 @@ function SaveBar({ cancel = false }: { cancel?: boolean }) {
   );
 }
 
-// ── 목록형: 전체 가게 · 즐겨찾는 가게 · 알림 ─────────────────
+// ── 목록형: 전체 가게 · 즐겨찾는 가게 · 알림 · 옥천신문 보관함 · 내 공간 ─────
 
 function ListSkeleton({ view }: { view: ViewOf<"list"> }) {
   const title = skeletonTitle(view) ?? "";
@@ -130,6 +130,44 @@ function ListSkeleton({ view }: { view: ViewOf<"list"> }) {
               <Bone className="h-11 w-[92px] shrink-0 rounded-full" />
             </div>
             <StoreCards count={4} />
+          </div>
+        </main>
+        <SkeletonBottomNav />
+      </>
+    );
+  }
+
+  if (view === "mySpace") {
+    return (
+      <>
+        <main aria-busy="true" className="flex flex-1 flex-col gap-4 px-[18px] pt-4 pb-5">
+          <Status />
+          <div className="flex items-center gap-2">
+            <h1 className={`flex-1 ${H1}`}>{title}</h1>
+            {/* 오른쪽 위 관리자 문 */}
+            <Bone className="size-14 shrink-0 rounded-full" />
+          </div>
+          {/* 프로필 카드 (components/ProfileCard 와 같은 틀): 사진 · 이름 · 닉네임 · 내 정보 관리 */}
+          <div className={`flex items-center gap-3.5 px-4 py-4 ${CARD}`}>
+            <Bone className="size-[68px] shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <Line line="h-[25px]" className="h-5 w-28" />
+              <Line line="h-[22.5px]" className="h-3.5 w-36 max-w-full" />
+              <Line line="h-[22.5px]" className="h-3.5 w-24" />
+            </div>
+          </div>
+          {/* 메뉴 목록 (components/MyMenu): 아이콘과 이름이 한 줄씩. 가게가 있는 사장님은 줄이 더 많다 */}
+          <div className="flex flex-col gap-1">
+            {["w-24", "w-28", "w-32", "w-12"].map((w, i) => (
+              <div key={i} className="flex min-h-16 items-center gap-4 px-2">
+                <Bone className="size-[26px] shrink-0 rounded-lg" />
+                <Bone className={`h-[18px] ${w}`} />
+              </div>
+            ))}
+          </div>
+          {/* 선 아래: 로그아웃 */}
+          <div className="mt-auto flex flex-col gap-3 border-t-2 border-line pt-4">
+            <Bone className="h-16 rounded-[20px]" />
           </div>
         </main>
         <SkeletonBottomNav />
@@ -314,7 +352,7 @@ function DetailSkeleton({ view }: { view: ViewOf<"detail"> }) {
         <div className="flex flex-col gap-2.5">
           <div className="flex flex-col gap-0.5">
             <Line line="h-[33px]" className="h-[21px] w-60 max-w-full" />
-            <Line line="h-5" className="h-3 w-48 max-w-full" />
+            <Line line="h-[22px]" className="h-3.5 w-60 max-w-full" />
           </div>
           <div className="grid grid-cols-2 gap-2">
             {[0, 1, 2, 3, 4, 5].map((i) => (

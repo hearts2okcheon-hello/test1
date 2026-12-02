@@ -27,6 +27,8 @@ export const SKELETON_VIEWS = {
   favorites: { variant: "list", path: "/owner/favorites", dir: "app/owner/favorites", title: "즐겨찾는 가게", titleIn: "app/owner/favorites/page.tsx" },
   alerts: { variant: "list", path: "/alerts", dir: "app/alerts", title: "알림", titleIn: "app/alerts/page.tsx" },
   bookmarks: { variant: "list", path: "/owner/bookmarks", dir: "app/owner/bookmarks", title: "옥천신문 보관함", titleIn: "app/owner/bookmarks/page.tsx" },
+  // 내 공간(아래 탭 줄의 넷째 탭). 폴더를 (home) 으로 묶어 두어서 이 뼈대가 /owner 아래의 다른 화면에는 뜨지 않는다
+  mySpace: { variant: "list", path: "/owner", dir: "app/owner/(home)", title: "내 공간", titleIn: "app/owner/(home)/page.tsx" },
   // 상세형
   store: { variant: "detail", path: "/stores/[id]", dir: "app/stores/[id]/(detail)" },
   myStore: { variant: "detail", path: "/owner/store", dir: "app/owner/store", title: "내 가게", titleIn: "app/owner/OwnerPanel.tsx" },
