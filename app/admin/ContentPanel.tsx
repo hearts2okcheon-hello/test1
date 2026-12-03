@@ -55,7 +55,7 @@ export function ContentPanel({ content, community }: { content: AdminContent; co
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <h2 className="font-display text-[22px] font-normal">동네 이야기 {community.length}개</h2>
+        <h2 className="font-display text-[22px] font-normal">동네이야기 {community.length}개</h2>
         {community.length === 0 && <Empty text="아직 올라온 글이 없어요." />}
         {community.map((p) => (
           <article key={p.id} className="flex flex-col gap-1.5 rounded-[20px] border-2 border-line bg-card px-3.5 py-3">

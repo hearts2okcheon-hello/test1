@@ -2,7 +2,7 @@
 // 상태를 "계산"하지 않는다. 계산은 DB(get_store_signs)에서만 한다. (ADR-001)
 
 import { CATEGORIES } from "./categories";
-import type { FeedItem, NoticeKind, PhotoCategory, ReportKind, ScheduleStatus, SignKind, Source } from "./types";
+import type { FeedItem, NoticeKind, PhotoCategory, ReportKind, ScheduleStatus, SignKind, Source, StoreSign } from "./types";
 
 export type Mood =
   | "basic" | "happy" | "curious" | "surprise" | "proud" | "smile" | "move"
@@ -72,6 +72,25 @@ export function scheduleStyle(status: ScheduleStatus) {
 
 /** 어디서 나온 상태인지 함께 보여 준다. 시간으로 계산한 값은 실제와 다를 수 있다 */
 export const SCHEDULE_BASIS = { hours: "등록한 영업시간 기준", notice: "오늘 알림 기준" } as const;
+
+/**
+ * 영업 상태 곁에 적는 근거 글자. 계산한 상태에는 늘 붙인다 — 영업중만이 아니라 영업 전 · 쉬는 시간 · 영업종료 · 정기휴일에도 (ADR-007).
+ * 영업시간을 몰라 계산하지 못한 상태("영업시간 정보 없음")에는 붙일 근거가 없다. 모르는 근거 값이 와도 깨지지 않게 빈 값으로 받는다
+ */
+export function scheduleBasisLabel(status: ScheduleStatus, basis: keyof typeof SCHEDULE_BASIS | null | undefined): string | null {
+  if (!basis || status === "unknown") return null;
+  return SCHEDULE_BASIS[basis] ?? null;
+}
+
+/**
+ * 가게 칸(StoreCard)에서 영업시간 아래에 따로 한 줄로 두는 근거 글자 (ADR-042).
+ * 오늘 알린 것이 없어서(팻말 "소식 없음") 영업시간으로 계산한 상태를 보여 주는 가게에만 있다.
+ * 오늘 알린 팻말이 있는 가게는 그 줄에 출처와 시각을 적으므로 없다.
+ * 영업시간과 한 줄에 잇지 않는다: 휴대폰 폭에서는 한 줄에 다 들어가지 않아 이 말의 끝이 잘렸다
+ */
+export function cardBasisLine(store: Pick<StoreSign, "sign" | "schedule_status" | "schedule_basis">): string | null {
+  return store.sign === "none" ? scheduleBasisLabel(store.schedule_status, store.schedule_basis) : null;
+}
 
 export const PHOTO_CATEGORIES: { id: PhotoCategory; label: string }[] = [
   { id: "store", label: "매장" },

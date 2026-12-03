@@ -1,18 +1,21 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { PlazaFeed } from "@/components/PlazaFeed";
 import type { NewsItem } from "@/lib/okinews";
-import { PLAZA_TABS, plazaKindOf, type PlazaPost, type PlazaTab } from "@/lib/plaza";
+import { PLAZA_TABS, plazaGuide, plazaKindOf, type PlazaPost, type PlazaTab } from "@/lib/plaza";
 import { NewsCards, type NewsStat } from "./NewsCards";
 
 // 다른 화면에 다녀와도 보던 줄을 기억한다 (앱을 새로 열면 맨 앞 옥천신문)
 let remembered: PlazaTab = "okinews";
 
 /**
- * 소통광장 "우리동네 소식" (ADR-018, ADR-023, ADR-035, ADR-039). 줄에서 옥천신문(최근 기사) · 동네 이야기 · 사장님 소식을 고른다.
+ * 소통광장 "우리동네 소식" (ADR-018, ADR-023, ADR-035, ADR-039, ADR-040).
+ * 맨 위는 세 줄(옥천신문 · 동네이야기 · 사장님 소식)을 고르는 한 덩어리의 칸이다: 하나의 흰 바탕 안에 같은 너비의 세 칸,
+ * 고른 칸만 연한 초록 바탕과 진한 초록 글자. 칸마다 테두리나 그림자를 두지 않는다 (따로 떨어진 알약 버튼 세 개가 아니다).
+ * 그 아래 8px 에 고른 줄의 안내문구 한 줄(작은 정보 그림 + 12px), 다시 8px 아래에 목록.
  * initialTab 은 주소의 ?tab= 값 (글을 올린 뒤 그 줄로 돌아올 때 쓴다).
- * 동네 이야기에는 주민 글(stories), 사장님 소식에는 사장님이 쓴 가게 소식 · 공지(storePosts)가 나온다 (components/PlazaFeed).
+ * 동네이야기에는 주민 글(stories), 사장님 소식에는 사장님이 쓴 가게 소식 · 공지(storePosts)가 나온다 (components/PlazaFeed).
  * 한 번 연 줄은 다른 줄을 보는 동안에도 그대로 둔다 (방금 누른 공감이 줄을 오가도 남는다)
  */
 export function NewsList({
@@ -42,13 +45,6 @@ export function NewsList({
     return remembered;
   });
   const [opened, setOpened] = useState<PlazaTab[]>(() => [remembered]);
-  const row = useRef<HTMLDivElement>(null);
-
-  // 기억해 둔 줄이 화면 밖에 있으면 보이게 한다
-  useLayoutEffect(() => {
-    const on = row.current?.querySelector<HTMLElement>("[aria-pressed=true]");
-    if (row.current && on) row.current.scrollLeft = on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2;
-  }, []);
 
   function pick(next: PlazaTab) {
     remembered = next;
@@ -59,20 +55,30 @@ export function NewsList({
   }
 
   return (
-    <>
-      <div ref={row} role="group" aria-label="우리동네 소식 종류" className="ok-scroll-x -mx-5 flex gap-1.5 overflow-x-auto px-5 py-1.5">
+    <div className="flex flex-col gap-2">
+      <div role="group" aria-label="우리동네 소식 종류" className="grid grid-cols-3 rounded-2xl bg-card p-1">
         {PLAZA_TABS.map((f) => (
           <button
             key={f.id}
             type="button"
             aria-pressed={filter === f.id}
             onClick={() => pick(f.id)}
-            className={`min-h-12 shrink-0 touch-manipulation rounded-full border-2 px-4 font-display text-[15px] whitespace-nowrap ${filter === f.id ? "border-sage-deep bg-sage text-white" : "border-line bg-card"}`}
+            className={`min-h-12 touch-manipulation rounded-xl px-1 font-display text-[16px] whitespace-nowrap active:!transform-none ${filter === f.id ? "bg-sage-soft text-sage-deep" : "text-ink"}`}
           >
             {f.name}
           </button>
         ))}
       </div>
+
+      {/* 고른 줄의 안내문구 하나. 왼쪽 끝은 그 줄 목록의 글이 시작하는 자리에 맞춘다 (테두리 2px 를 더해 기사 카드는 14px, 글 목록은 18px 안쪽) */}
+      <p className={`flex items-start gap-1.5 text-[12px] leading-[18px] text-sand-ink ${filter === "okinews" ? "pl-3.5" : "pl-[18px]"}`}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5 shrink-0">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5.5" />
+          <path d="M12 7.6v.1" />
+        </svg>
+        <span className="min-w-0 break-keep">{plazaGuide(filter)}</span>
+      </p>
 
       {PLAZA_TABS.filter((t) => opened.includes(t.id)).map((t) => {
         const kind = plazaKindOf(t.id);
@@ -87,6 +93,6 @@ export function NewsList({
           </div>
         );
       })}
-    </>
+    </div>
   );
 }

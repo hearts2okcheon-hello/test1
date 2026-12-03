@@ -21,7 +21,7 @@ export default async function StoryWritePage() {
     <main className="flex flex-1 flex-col gap-4 px-5 pt-5 pb-8">
       <header className="flex items-center gap-2.5">
         <BackButton />
-        <h1 className="font-display text-[23px] font-normal">동네 이야기 쓰기</h1>
+        <h1 className="font-display text-[23px] font-normal">동네이야기 쓰기</h1>
       </header>
       <CommunityComposer signedIn={signedIn} nickname={nickname} />
     </main>

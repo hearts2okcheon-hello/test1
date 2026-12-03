@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { showsStoreMenu, writeMenu } from "@/lib/intent";
-import { PLAZA_TABS, authorLabel, commentName, commentPlaceholder, plazaBackHref, plazaEditHref, plazaHref, plazaKindOf, plazaTab, plazaText, plazaTitle, storyAuthors } from "@/lib/plaza";
+import { PLAZA_TABS, commentName, commentPlaceholder, plazaBackHref, plazaEditHref, plazaGuide, plazaHref, plazaKindOf, plazaTab, plazaText, plazaTitle, storyAuthors, storyNotice } from "@/lib/plaza";
 import { STORY_TITLE_MAX, TITLE_MAX } from "@/lib/posts";
 
 describe("소통광장 우리동네 소식의 줄 (T-PLAZA-01)", () => {
-  it("옥천신문 · 동네 이야기 · 사장님 소식 세 줄 (이웃 제보 줄은 없다)", () => {
-    expect(PLAZA_TABS.map((t) => t.name)).toEqual(["옥천신문", "동네 이야기", "사장님 소식"]);
+  it("옥천신문 · 동네이야기 · 사장님 소식 세 줄 (이웃 제보 줄은 없다)", () => {
+    expect(PLAZA_TABS.map((t) => t.name)).toEqual(["옥천신문", "동네이야기", "사장님 소식"]);
+  });
+  it("고른 줄마다 안내문구가 하나씩 있다", () => {
+    expect(plazaGuide("okinews")).toBe("옥천신문의 기사를 모아봤어요.");
+    expect(plazaGuide("community")).toBe("이웃과 동네 이야기를 나눠보세요.");
+    expect(plazaGuide("owner")).toBe("사장님이 직접 전하는 가게 이야기를 확인해보세요.");
   });
   it("주소의 ?tab= 값은 아는 것만 받는다", () => {
     expect(plazaTab("community")).toBe("community");
@@ -29,14 +34,16 @@ describe("줄마다 나오는 글 (T-PLAZA-04)", () => {
 
 describe("동네 이야기 글의 제목과 내용 (T-PLAZA-05)", () => {
   it("제목을 적은 글은 제목과 내용 그대로", () => {
-    expect(plazaText({ title: "산책길 추천", body: "저녁에 걷기 좋은 길\n알려 주세요" })).toEqual({ title: "산책길 추천", rest: "저녁에 걷기 좋은 길\n알려 주세요" });
+    expect(plazaText({ kind: "story", title: "산책길 추천", body: "저녁에 걷기 좋은 길\n알려 주세요" })).toEqual({ title: "산책길 추천", rest: "저녁에 걷기 좋은 길\n알려 주세요" });
   });
-  it("제목이 없는 글(예전 글 · 사장님 글)은 첫 줄이 제목, 나머지가 내용", () => {
-    expect(plazaText({ title: null, body: "오늘 떡볶이 나왔어요\n따뜻할 때 오세요" })).toEqual({ title: "오늘 떡볶이 나왔어요", rest: "따뜻할 때 오세요" });
-    expect(plazaText({ title: null, body: "한 줄짜리 글" })).toEqual({ title: "한 줄짜리 글", rest: "" });
+  it("제목을 적지 않은 주민 글은 제목 자리를 비우지 않고 내용부터 보여 준다 (첫 줄을 제목으로 올리지 않는다)", () => {
+    expect(plazaText({ kind: "story", title: null, body: "오늘 떡볶이 나왔어요\n따뜻할 때 오세요" })).toEqual({ title: "", rest: "오늘 떡볶이 나왔어요\n따뜻할 때 오세요" });
+    expect(plazaText({ kind: "story", title: null, body: " 한 줄짜리 글 " })).toEqual({ title: "", rest: "한 줄짜리 글" });
+    expect(plazaText({ kind: "story", title: "  ", body: "첫 줄\n둘째 줄" })).toEqual({ title: "", rest: "첫 줄\n둘째 줄" });
   });
-  it("빈칸뿐인 제목은 없는 것으로 본다", () => {
-    expect(plazaText({ title: "  ", body: "첫 줄\n둘째 줄" })).toEqual({ title: "첫 줄", rest: "둘째 줄" });
+  it("사장님 글은 제목 칸 없이 저장하므로 첫 줄이 제목, 나머지가 내용", () => {
+    expect(plazaText({ kind: "store", title: null, body: "오늘 떡볶이 나왔어요\n따뜻할 때 오세요" })).toEqual({ title: "오늘 떡볶이 나왔어요", rest: "따뜻할 때 오세요" });
+    expect(plazaText({ kind: "store", title: null, body: "한 줄짜리 글" })).toEqual({ title: "한 줄짜리 글", rest: "" });
   });
 });
 
@@ -52,13 +59,6 @@ describe("동네 이야기 글을 누르면 갈 곳 (T-PLAZA-06)", () => {
 });
 
 describe("글과 댓글에 보일 이름 (T-PLAZA-07)", () => {
-  it("글의 표지 아래에는 주민 글이면 익명, 사장님 글이면 사장님", () => {
-    expect(authorLabel({ kind: "story", author_name: "익명" })).toBe("익명");
-    expect(authorLabel({ kind: "store", author_name: "하츠투호떡" })).toBe("사장님");
-  });
-  it("닉네임으로 쓴 글은 표지 아래에 그 닉네임", () => {
-    expect(authorLabel({ kind: "story", author_name: "붕어빵" })).toBe("붕어빵");
-  });
   it("댓글: 익명 번호와 가게 이름은 그대로, 글쓴이는 익명(글쓴이)", () => {
     const story = { kind: "story" as const, author_name: "익명" };
     expect(commentName({ role: "resident", name: "익명1" }, story)).toBe("익명1");
@@ -73,7 +73,7 @@ describe("글 화면의 제목과 댓글 칸 (T-PLAZA-08)", () => {
   const store = { kind: "store" as const, is_mine: false, author_name: "하츠투호떡", store_id: "shop" };
 
   it("화면 제목은 그 글이 나오는 줄의 이름: 주민 글은 동네 이야기, 사장님 글은 사장님 소식", () => {
-    expect(plazaTitle(story)).toBe("동네 이야기");
+    expect(plazaTitle(story)).toBe("동네이야기");
     expect(plazaTitle(store)).toBe("사장님 소식");
     expect(PLAZA_TABS.map((t) => t.name)).toEqual(expect.arrayContaining([plazaTitle(story), plazaTitle(store)]));
   });
@@ -107,6 +107,16 @@ describe("동네 이야기 글쓰기의 작성자 표시 (T-TOWN-24)", () => {
       expect(anonymous.disabled).toBe(false);
       expect(nickname.disabled).toBe(true);
       expect(nickname.name).not.toBe("");
+    }
+  });
+  it("작성자 표시 아래의 안내문은 줄이지 않고 모두 보여 준다: 글에 보일 이름 · 댓글의 익명 번호 · 옥천신문의 계정 확인", () => {
+    const anonymous = storyNotice("anonymous", null);
+    expect(anonymous).toBe("글은 익명으로 올라가요. 댓글도 글마다 익명1, 익명2 …로 보여요. 문제가 있는 글은 옥천신문이 작성 계정을 확인할 수 있어요.");
+    const nickname = storyNotice("nickname", "붕어빵");
+    expect(nickname).toContain("닉네임(붕어빵)으로 올라가요");
+    for (const text of [anonymous, nickname]) {
+      expect(text).toContain("익명1, 익명2");
+      expect(text).toContain("옥천신문이 작성 계정을 확인할 수 있어요");
     }
   });
   it("제목은 50자까지 (DB 가 받는 60자보다 짧다)", () => {

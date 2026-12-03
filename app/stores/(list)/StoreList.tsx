@@ -2,17 +2,26 @@
 
 import { useState } from "react";
 import { Osori } from "@/components/Osori";
-import { StatusSelect } from "@/components/StatusSelect";
+import { ListControls } from "@/components/SortTabs";
 import { StoreCard } from "@/components/StoreCard";
+import { useNearby } from "@/components/useNearby";
+import { storeRows } from "@/lib/near";
 import { filterByStatus, matchesStore, storeStatus, type StatusFilter } from "@/lib/storeFilter";
 import type { StoreSign } from "@/lib/types";
 
-/** 카테고리 안의 가게 목록. 이 안에서 찾고, 상태(전체·영업중·휴무중·외출중)를 골라 본다 */
+/**
+ * 카테고리 안의 가게 목록. 이 안에서 찾고, 순서(기본 순 · 가까운 순)와 상태(전체 · 영업중 · 휴무중 · 외출중)를 골라 본다.
+ * 가까운 순이면 가까운 가게부터 놓고 가게마다 거리를 보여 준다 (ADR-041)
+ */
 export function StoreList({ stores }: { stores: StoreSign[] }) {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [q, setQ] = useState("");
+  const { here } = useNearby();
   const open = stores.filter((s) => storeStatus(s) === "open").length;
-  const shown = filterByStatus(stores, status).filter((s) => matchesStore(s, q));
+  const shown = storeRows(
+    filterByStatus(stores, status).filter((s) => matchesStore(s, q)),
+    here,
+  );
 
   return (
     <>
@@ -32,8 +41,9 @@ export function StoreList({ stores }: { stores: StoreSign[] }) {
           </button>
         )}
       </label>
-      <div className="flex items-center justify-between gap-2.5">
-        <span aria-live="polite" className="text-sm text-muted">
+      {/* 좁은 화면: 가게 수 한 줄, 그 아래 고르기 줄. 넓은 화면: 한 줄에 */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <span aria-live="polite" className="min-w-0 flex-1 text-sm text-muted">
           {status === "all" && !q.trim() ? (
             <>
               영업중 <b className={open > 0 ? "text-open" : ""}>{open}</b>곳 · 모두 {stores.length}곳
@@ -44,10 +54,10 @@ export function StoreList({ stores }: { stores: StoreSign[] }) {
             </>
           )}
         </span>
-        <StatusSelect value={status} onChange={setStatus} />
+        <ListControls status={status} onStatus={setStatus} />
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-start gap-3">
-        {shown.map((s) => <StoreCard key={s.store_id} store={s} />)}
+        {shown.map(({ store, distance }) => <StoreCard key={store.store_id} store={store} distance={distance} />)}
       </div>
       {shown.length === 0 && (
         <div className="flex flex-col items-center gap-2.5 py-8 text-center font-display text-[17px] text-muted">

@@ -27,7 +27,7 @@ export default async function StoryEditPage({ params }: { params: Promise<{ id: 
     <main className="flex flex-1 flex-col gap-4 px-5 pt-5 pb-8">
       <header className="flex items-center gap-2.5">
         <BackButton fallback={storyHref(id)} />
-        <h1 className="font-display text-[23px] font-normal">동네 이야기 고치기</h1>
+        <h1 className="font-display text-[23px] font-normal">동네이야기 고치기</h1>
       </header>
       <CommunityComposer signedIn post={{ id: post.id, title: post.title, body: post.body, image_url: post.image_url, author_name: post.author_name }} />
     </main>

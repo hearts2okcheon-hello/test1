@@ -27,12 +27,13 @@ export function PostKindTag({ kind }: { kind: StorePost["kind"] }) {
 }
 
 /**
- * 글쓴이 · 댓글 쓴 사람 옆의 작은 그림 (ADR-037).
+ * 가게 이름 옆 · 댓글 칸의 작은 그림 (ADR-037, ADR-040).
  * 가게(사장님이 쓴 글 · 댓글)는 가게 사진을 모서리 둥근 네모로, 사진이 없으면 가게 그림. 주민은 누구인지 드러나지 않는 사람 그림을 동그라미로.
+ * round 면 가게도 동그라미로 그린다 (글 화면의 "가게 보기" 버튼).
  * 꾸밈이라 화면을 읽어 주는 기기에는 알리지 않는다 (이름은 옆에 글자로 있다)
  */
-export function PlazaAvatar({ store = false, src = null, size = 28 }: { store?: boolean; src?: string | null; size?: number }) {
-  const box = { width: size, height: size, borderRadius: store ? Math.round(size * 0.34) : size };
+export function PlazaAvatar({ store = false, src = null, size = 28, round = false }: { store?: boolean; src?: string | null; size?: number; round?: boolean }) {
+  const box = { width: size, height: size, borderRadius: store && !round ? Math.round(size * 0.34) : size };
   if (store && src) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" loading="lazy" className="shrink-0 border border-line bg-sand object-cover" style={box} />;

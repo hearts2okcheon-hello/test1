@@ -1,16 +1,23 @@
-// 소통광장 "우리동네 소식" (ADR-018, ADR-035, ADR-039).
-// 줄은 옥천신문(최근 기사) · 동네 이야기(주민 글) · 사장님 소식(사장님이 쓴 가게 소식 · 공지) 셋
+// 소통광장 "우리동네 소식" (ADR-018, ADR-035, ADR-039, ADR-040).
+// 줄은 옥천신문(최근 기사) · 동네이야기(주민 글) · 사장님 소식(사장님이 쓴 가게 소식 · 공지) 셋.
+// 줄 이름은 "동네이야기"로 붙여 쓴다(팀이 정한 이름). 문장 속에서는 "동네 이야기"로 띄어 쓴다
 
 import { postEditHref, postHref, storyEditHref, storyHref } from "./posts";
 import { postParts } from "./signs";
 
+/** guide 는 그 줄을 골랐을 때 줄 아래에 한 줄로 보이는 안내문구 */
 export const PLAZA_TABS = [
-  { id: "okinews", name: "옥천신문" },
-  { id: "community", name: "동네 이야기" },
-  { id: "owner", name: "사장님 소식" },
+  { id: "okinews", name: "옥천신문", guide: "옥천신문의 기사를 모아봤어요." },
+  { id: "community", name: "동네이야기", guide: "이웃과 동네 이야기를 나눠보세요." },
+  { id: "owner", name: "사장님 소식", guide: "사장님이 직접 전하는 가게 이야기를 확인해보세요." },
 ] as const;
 
 export type PlazaTab = (typeof PLAZA_TABS)[number]["id"];
+
+/** 고른 줄의 안내문구 (한 번에 하나만 보인다) */
+export function plazaGuide(tab: PlazaTab): string {
+  return PLAZA_TABS.find((t) => t.id === tab)?.guide ?? "";
+}
 
 /** 없어진 줄(이웃 제보)의 예전 주소. 동네 이야기로 연다 */
 const OLD_TABS = ["neighbor"];
@@ -72,12 +79,15 @@ export type PlazaComment = {
 export type PlazaPostDetail = PlazaPost & { comments: PlazaComment[] };
 
 /**
- * 글의 제목과 내용. 제목을 따로 적은 글은 그대로, 제목이 없는 글(예전 글 · 사장님 글)은 첫 줄이 제목이고 나머지가 내용이다.
- * 목록과 글 화면이 모두 이 규칙으로 그린다 (제목은 굵게, 내용은 연하게)
+ * 글의 제목과 내용. 목록과 글 화면이 모두 이 규칙으로 그린다 (제목은 굵게 먼저, 그다음 내용).
+ * - 제목을 따로 적은 글은 그대로.
+ * - 제목을 적지 않은 주민 글은 제목이 없다: 제목 자리를 비워 두지 않고 내용부터 보여 준다 (첫 줄을 제목으로 올리지 않는다).
+ * - 사장님 글은 제목 칸 없이 "첫 줄이 제목"인 한 글로 저장하므로 첫 줄이 제목이고 나머지가 내용이다 (lib/posts 의 joinTitle)
  */
-export function plazaText(post: { title: string | null; body: string }): { title: string; rest: string } {
+export function plazaText(post: { kind: PlazaKind; title: string | null; body: string }): { title: string; rest: string } {
   const title = post.title?.trim();
-  return title ? { title, rest: post.body.trim() } : postParts(post.body);
+  if (title) return { title, rest: post.body.trim() };
+  return post.kind === "store" ? postParts(post.body) : { title: "", rest: post.body.trim() };
 }
 
 type Target = { kind: PlazaKind; id: string; store_id: string | null };
@@ -91,9 +101,9 @@ export function plazaEditHref(post: Target): string {
   return post.kind === "store" && post.store_id ? postEditHref(post.store_id, post.id) : storyEditHref(post.id);
 }
 
-/** 글 화면 맨 위에 적는 이름: 그 글이 나오는 줄의 이름과 같다 (주민 글은 동네 이야기, 사장님 글은 사장님 소식) */
+/** 글 화면 맨 위에 적는 이름: 그 글이 나오는 줄의 이름과 같다 (주민 글은 동네이야기, 사장님 글은 사장님 소식) */
 export function plazaTitle(post: Pick<PlazaPost, "kind">): string {
-  return PLAZA_TABS.find((t) => plazaKindOf(t.id) === post.kind)?.name ?? "동네 이야기";
+  return PLAZA_TABS.find((t) => plazaKindOf(t.id) === post.kind)?.name ?? "동네이야기";
 }
 
 /** 글 화면에 주소로 바로 들어왔을 때 "뒤로"가 가는 곳 (지운 뒤에도 여기로): 주민 글은 동네 이야기 줄, 사장님 글은 그 가게 */
@@ -127,9 +137,14 @@ export function storyAuthors(nickname: string | null | undefined): { id: StoryAu
   ];
 }
 
-/** 글의 표지 아래에 적는 글쓴이 표시: 주민 글은 "익명"(또는 고른 닉네임), 사장님 글은 "사장님" (가게 이름과 사진은 위에 따로 보인다) */
-export function authorLabel(post: Pick<PlazaPost, "kind" | "author_name">): string {
-  return post.kind === "store" ? "사장님" : post.author_name;
+/**
+ * 글쓰기의 작성자 표시 아래에 늘 보여 주는 안내문 (ADR-040). 줄이거나 따로 펼치는 글로 숨기지 않는다:
+ * 글이 어떤 이름으로 올라가는지 · 댓글은 글마다 익명 번호로 보인다는 것 · 문제가 있는 글은 옥천신문이 작성 계정을 확인할 수 있다는 것
+ */
+export function storyNotice(author: StoryAuthor, nickname: string | null | undefined): string {
+  const nick = nickname?.trim();
+  const first = author === "nickname" && nick ? `글은 내 닉네임(${nick})으로 올라가요. 댓글은` : "글은 익명으로 올라가요. 댓글도";
+  return `${first} 글마다 익명1, 익명2 …로 보여요. 문제가 있는 글은 옥천신문이 작성 계정을 확인할 수 있어요.`;
 }
 
 /**

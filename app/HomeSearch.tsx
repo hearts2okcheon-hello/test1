@@ -3,13 +3,16 @@
 import { useMemo, useState } from "react";
 import { Osori } from "@/components/Osori";
 import { StoreCard } from "@/components/StoreCard";
+import { useNearby } from "@/components/useNearby";
 import { categoryById, categoryOf } from "@/lib/categories";
+import { storeRows } from "@/lib/near";
 import type { StoreSign } from "@/lib/types";
 
 /** 검색창. 글자를 넣으면 홈 내용 대신 찾은 가게가 나온다 */
 export function HomeSearch({ stores, menus, children }: { stores: StoreSign[]; menus: Record<string, string[]>; children: React.ReactNode }) {
   const [q, setQ] = useState("");
   const needle = q.trim();
+  const { here } = useNearby();
 
   const results = useMemo(() => {
     if (!needle) return [];
@@ -23,6 +26,15 @@ export function HomeSearch({ stores, menus, children }: { stores: StoreSign[]; m
       .filter((r): r is { store: StoreSign; extra: string } => r !== null)
       .sort((a, b) => Number(b.store.schedule_status === "open") - Number(a.store.schedule_status === "open"));
   }, [needle, stores, menus]);
+
+  // 가까운 순으로 보고 있으면 찾은 가게도 가까운 것부터 놓고 거리를 붙인다 (ADR-041)
+  const rows = useMemo(() => {
+    const extras = new Map(results.map((r) => [r.store.store_id, r.extra]));
+    return storeRows(
+      results.map((r) => r.store),
+      here,
+    ).map((r) => ({ ...r, extra: extras.get(r.store.store_id) ?? "" }));
+  }, [results, here]);
 
   return (
     <>
@@ -47,7 +59,7 @@ export function HomeSearch({ stores, menus, children }: { stores: StoreSign[]; m
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-lg font-normal">&lsquo;{needle}&rsquo; 찾은 가게 {results.length}곳</h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-start gap-3">
-            {results.map((r) => <StoreCard key={r.store.store_id} store={r.store} extra={r.extra} />)}
+            {rows.map((r) => <StoreCard key={r.store.store_id} store={r.store} extra={r.extra} distance={r.distance} />)}
           </div>
           {results.length === 0 && (
             <div className="flex flex-col items-center gap-2.5 py-8 text-center font-display text-[17px] text-muted">

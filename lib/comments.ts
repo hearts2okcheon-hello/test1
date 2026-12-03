@@ -18,21 +18,26 @@ export function commentThreads<T extends { id: string; parent_id: string | null 
   return [...threads.values()].sort((a, b) => (order.get(a.comment.id) ?? 0) - (order.get(b.comment.id) ?? 0));
 }
 
-/** 댓글 목록에서 처음에 보여 주는 수 (가장 새 것부터 세어서. 답글은 세지 않는다) */
-export const COMMENT_PAGE = 3;
+/** 댓글 목록에서 처음에 보여 주는 수 (먼저 쓴 것부터 세어서. 답글은 세지 않는다) */
+export const COMMENT_PAGE = 5;
 
 /**
- * 댓글은 쓴 순서대로(새 댓글이 맨 아래, 입력칸 바로 위) 놓되, 처음에는 가장 새 것 몇 개만 보여 준다.
- * 더 있으면 목록 위의 "댓글 더 보기"로 앞의 댓글을 모두 펼친다. more 는 아직 가려진 댓글 수
+ * 댓글은 오래된 순(쓴 순서)으로 놓고, 처음에는 먼저 쓴 몇 개만 보여 준다 (ADR-040).
+ * 더 있으면 목록 아래의 "댓글 N개 더 보기"로 나머지를 그 아래에 이어 보여 준다 (앞의 댓글은 그대로 있다). more 는 아직 가려진 댓글 수
  */
-export function latestComments<T>(comments: T[], expanded: boolean, page: number = COMMENT_PAGE): { shown: T[]; more: number } {
+export function firstComments<T>(comments: T[], expanded: boolean, page: number = COMMENT_PAGE): { shown: T[]; more: number } {
   if (expanded || comments.length <= page) return { shown: comments, more: 0 };
-  return { shown: comments.slice(comments.length - page), more: comments.length - page };
+  return { shown: comments.slice(0, page), more: comments.length - page };
+}
+
+/** 목록 아래의 더 보기 버튼에 적는 글 (남은 댓글 수) */
+export function moreCommentsLabel(more: number): string {
+  return `댓글 ${more}개 더 보기`;
 }
 
 /** 답글을 접고 펴는 버튼에 적는 글 */
 export function repliesLabel(count: number, open: boolean): string {
-  return open ? "답글 숨기기" : `답글 ${count}개 보기`;
+  return open ? "답글 접기" : `답글 ${count}개 보기`;
 }
 
 /**

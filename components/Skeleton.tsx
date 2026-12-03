@@ -57,15 +57,18 @@ function BackToMySpace() {
   );
 }
 
-/** 가게 칸 (components/StoreCard 와 같은 틀): 프로필 동그라미 · 이름 · 한 줄, 그 아래 사진 세 칸 */
+/** 가게 칸 (components/StoreCard 와 같은 틀): 프로필 동그라미 · 이름 · 글 두 줄(영업시간 · 등록한 영업시간 기준), 그 아래 사진 세 칸 */
 function StoreCardBone() {
   return (
     <div className={`flex flex-col gap-2.5 px-3.5 pt-3.5 pb-3 ${CARD}`}>
-      <div className="flex h-[52px] items-center gap-3">
+      <div className="flex h-[70px] items-start gap-3">
         <Bone className="size-12 shrink-0 rounded-full" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Line line="h-6" className="h-[18px] w-32" />
-          <Line line="h-[18px]" className="h-3 w-44 max-w-full" />
+          <Line line="h-[30px]" className="h-[18px] w-32" />
+          <div className="flex flex-col">
+            <Line line="h-[18px]" className="h-3 w-44 max-w-full" />
+            <Line line="h-[18px]" className="h-3 w-32 max-w-full" />
+          </div>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-1.5">
@@ -124,10 +127,13 @@ function ListSkeleton({ view }: { view: ViewOf<"list"> }) {
               <Bone className="size-5 shrink-0 rounded-full" />
               <Bone className="h-4 w-36" />
             </div>
-            {/* 영업중 N곳 · 상태 고르기 */}
-            <div className="flex min-h-11 items-center justify-between gap-2.5">
-              <Bone className="h-3.5 w-36" />
-              <Bone className="h-11 w-[92px] shrink-0 rounded-full" />
+            {/* 영업중 N곳 · 순서 고르기(기본 순 · 가까운 순) · 상태 고르기. 좁은 화면은 두 줄, 넓은 화면은 한 줄 (app/stores/(list)/StoreList 와 같은 틀) */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+              <Line line="h-5 min-w-0 flex-1" className="h-3.5 w-36" />
+              <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
+                <Bone className="h-11 w-[171px] shrink-0 rounded-full" />
+                <Bone className="h-11 w-[77px] shrink-0 rounded-full" />
+              </div>
             </div>
             <StoreCards count={4} />
           </div>

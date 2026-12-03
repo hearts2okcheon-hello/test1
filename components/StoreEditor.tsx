@@ -6,6 +6,8 @@ import { useRef, useState } from "react";
 import { askDelete } from "@/lib/confirm";
 import { formatPhone, kakaoMapUrl } from "@/lib/hours";
 import { uploadStoreImage } from "@/lib/images";
+import { geocodeAddress, hasKakaoMaps } from "@/lib/kakaoMaps";
+import type { Point } from "@/lib/near";
 import { PHOTO_CATEGORIES, STORE_CATEGORIES } from "@/lib/signs";
 import { createClient } from "@/lib/supabase/client";
 import type { PhotoCategory, RegularHours, StoreMenu, StorePhoto, Weekday } from "@/lib/types";
@@ -88,6 +90,22 @@ export function StoreEditor({ initial }: { initial: StoreEditorValues }) {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const keyRef = useRef(0);
   const nextKey = () => `new-${keyRef.current++}`;
+  // 주소의 좌표 (가까운 순 · 거리 표시에 쓴다 — ADR-041). 주소를 고르거나 칸을 떠날 때 찾아 두고, 저장할 때 함께 보낸다
+  const located = useRef<{ address: string; point: Point | null } | null>(null);
+  const addressNow = useRef(address);
+  addressNow.current = address;
+  const [noPlace, setNoPlace] = useState(false);
+
+  /** 주소의 좌표를 찾는다 (번지까지 맞은 주소만). 같은 주소는 다시 찾지 않는다. 못 찾으면 주소 칸 아래에 알린다 (저장은 막지 않는다) */
+  async function locate(text: string): Promise<Point | null> {
+    const a = text.trim();
+    if (!a) return null;
+    if (located.current?.address !== a) located.current = { address: a, point: await geocodeAddress(a) };
+    const { point } = located.current;
+    // 찾는 사이에 주소를 또 고쳤으면 그 결과는 알리지 않는다
+    if (addressNow.current.trim() === a) setNoPlace(hasKakaoMaps && !point);
+    return point;
+  }
 
   function setDay(d: Weekday, patch: Partial<DayRow>) {
     setDays((cur) => ({ ...cur, [d]: { ...cur[d], ...patch } }));
@@ -134,12 +152,15 @@ export function StoreEditor({ initial }: { initial: StoreEditorValues }) {
     submit.run(
       async () => {
         const supabase = createClient();
+        // 주소의 좌표를 함께 보낸다. 못 찾았으면 비워 보낸다 (주소가 그대로면 DB 에 있던 좌표가 남는다)
+        const point = fields.p_address ? await locate(fields.p_address) : null;
+        const place = { p_lat: point?.lat ?? null, p_lng: point?.lng ?? null };
         let id = storeId;
         if (id) {
-          const { error } = await supabase.rpc("update_store_profile", { p_store_id: id, ...fields });
+          const { error } = await supabase.rpc("update_store_profile", { p_store_id: id, ...fields, ...place });
           if (error) throw error;
         } else {
-          const { data, error } = await supabase.rpc("register_store", fields);
+          const { data, error } = await supabase.rpc("register_store", { ...fields, ...place });
           if (error) throw error;
           id = data as string;
           // 사진에서 실패해도 다시 누르면 새 가게가 아니라 수정이 된다
@@ -333,10 +354,31 @@ export function StoreEditor({ initial }: { initial: StoreEditorValues }) {
       </Section>
 
       <Section n={nextNo()} title="위치 & 바로 연결" optional>
-        <Field label="도로명 주소" hint="직접 적거나, 아래 버튼으로 찾아 누르면 주소가 들어와요. 손님이 지도를 누르면 카카오맵에서 이 주소를 찾아 줘요.">
-          <input value={address} maxLength={100} onChange={(e) => setAddress(e.target.value)} placeholder="예: 충북 옥천군 옥천읍 중앙로 1" className={INPUT} />
+        <Field label="도로명 주소" hint="직접 적거나, 아래 버튼으로 찾아 누르면 주소가 들어와요. 손님이 지도를 누르면 카카오맵에서 이 주소를 찾아 주고, 손님과 가게 사이의 거리도 이 주소로 재요.">
+          <input
+            value={address}
+            maxLength={100}
+            onChange={(e) => {
+              setAddress(e.target.value);
+              setNoPlace(false);
+            }}
+            onBlur={() => void locate(address)}
+            placeholder="예: 충북 옥천군 옥천읍 중앙로 1"
+            className={INPUT}
+          />
         </Field>
-        <AddressSearch onPick={setAddress} />
+        {noPlace && (
+          <p role="status" className="text-base leading-normal font-bold text-danger">
+            이 주소로는 가게의 정확한 위치를 찾지 못했어요. 번지까지 적거나, 아래 버튼으로 주소를 찾아 고르면 지도와 거리가 정확해져요.
+          </p>
+        )}
+        <AddressSearch
+          onPick={(picked) => {
+            setAddress(picked);
+            setNoPlace(false);
+            void locate(picked);
+          }}
+        />
         {address.trim() && (
           <a href={kakaoMapUrl(address)} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-2xl border-2 border-line bg-white text-base font-bold">
             카카오맵에서 위치 확인하기

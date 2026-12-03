@@ -13,6 +13,7 @@ import { StoreNotices } from "@/components/StoreNotices";
 import { StoreStatus } from "@/components/StoreStatus";
 import { StoreTabLink, StoreTabs } from "@/components/StoreTabs";
 import { formatPhone, formatWon } from "@/lib/hours";
+import { storePoint } from "@/lib/near";
 import { postHref } from "@/lib/posts";
 import { createClient } from "@/lib/supabase/server";
 import type { StoreArticle, StoreDetail, StoreNotice } from "@/lib/types";
@@ -125,7 +126,7 @@ export default async function StorePage({
                   <h2 id="place-title" className="font-display text-[19px] font-normal">위치 & 바로 연결</h2>
                   {store.address && (
                     <>
-                      <KakaoMap address={store.address} name={store.name} />
+                      <KakaoMap address={store.address} name={store.name} point={storePoint(store)} />
                       <p className="text-center text-[15px] font-bold">{store.address}</p>
                     </>
                   )}

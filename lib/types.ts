@@ -37,6 +37,9 @@ export type StoreSign = {
   logo_url: string | null;
   /** 목록 카드에 보일 사진: 갤러리 먼저, 그다음 메뉴 사진 (4장까지) */
   card_photos: string[];
+  /** 가게 좌표 (가까운 순 · 거리 표시 — ADR-041). 주소가 없거나 주소의 위치를 찾지 못한 가게는 둘 다 null */
+  lat: number | null;
+  lng: number | null;
 };
 
 export type StoreReport = {

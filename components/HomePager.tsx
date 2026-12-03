@@ -7,6 +7,7 @@ import { HomeFavorites } from "@/app/HomeFavorites";
 import { CATEGORY_GROUPS, categoryById } from "@/lib/categories";
 import { FEED_MORE_HREF, HOME_TABS, feedInTab, feedShelf, homeTabName, neighborHomeTab, sectionsInTab, storesInTab, tabDirection, type HomeTabId, type TabGroupId } from "@/lib/homeTabs";
 import { TAB_RESELECT } from "@/lib/nav";
+import { storeRows } from "@/lib/near";
 import { feedHref } from "@/lib/posts";
 import { feedDetail, feedTag } from "@/lib/signs";
 import { filterByStatus, storeStatus, type StatusFilter } from "@/lib/storeFilter";
@@ -14,9 +15,10 @@ import { setInnerPager, shouldCommitSwipe, swipeLock } from "@/lib/swipe";
 import { blocksSwipe, revealFocused } from "@/lib/swipeDom";
 import type { FeedItem, StoreSign } from "@/lib/types";
 import { CategoryIcon } from "./CategoryIcon";
-import { StatusSelect } from "./StatusSelect";
+import { ListControls } from "./SortTabs";
 import { StoreCard } from "./StoreCard";
 import { TimeAgo } from "./TimeAgo";
+import { useNearby } from "./useNearby";
 
 /** 홈에서는 가게를 구역마다 이만큼씩만 보여 주고, 더 있으면 "더 보기"로 넘긴다 */
 const STORE_LIMIT = 10;
@@ -540,11 +542,14 @@ function GroupPane({ id, feed, stores, status, onStatus }: PaneProps & { id: Tab
 
 const NO_MATCH = "지금 이 상태인 가게가 없어요. 위에서 다른 상태를 골라 주세요.";
 
-/** 구역 머리: 제목 · 영업중 수 · 상태 고르기 · (많으면) 더 보기 */
+/**
+ * 구역 머리: 제목 · 영업중 수 · (많으면) 더 보기, 그리고 고르기 줄(순서 · 상태).
+ * 좁은 화면에서는 고르기 줄이 제목 아래로 내려가고, 넓은 화면에서는 한 줄에 놓인다
+ */
 function PaneHead({ title, stores, shown, status, onStatus, more }: PaneProps & { title: string; shown: number; more: string | null }) {
   const open = stores.filter((s) => storeStatus(s) === "open").length;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5">
       <div className="flex min-w-0 flex-1 flex-col">
         <h2 className="truncate font-display text-[19px] font-normal">{title}</h2>
         <span aria-live="polite" className="text-sm text-muted">
@@ -559,19 +564,23 @@ function PaneHead({ title, stores, shown, status, onStatus, more }: PaneProps & 
           )}
         </span>
       </div>
-      <StatusSelect value={status} onChange={onStatus} />
       {more && <MoreLink href={more} label="더 보기" />}
+      <ListControls status={status} onStatus={onStatus} />
     </div>
   );
 }
 
+/** 가게 칸들. 가까운 순이면 가까운 가게부터 놓고 거리를 붙인 다음에 앞의 열 곳을 보여 준다 (ADR-041) */
 function StoreGrid({ stores }: { stores: StoreSign[] }) {
+  const { here } = useNearby();
   if (stores.length === 0) return null;
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-start gap-3">
-      {stores.slice(0, STORE_LIMIT).map((s) => (
-        <StoreCard key={s.store_id} store={s} />
-      ))}
+      {storeRows(stores, here)
+        .slice(0, STORE_LIMIT)
+        .map(({ store, distance }) => (
+          <StoreCard key={store.store_id} store={store} distance={distance} />
+        ))}
     </div>
   );
 }

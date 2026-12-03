@@ -16,7 +16,7 @@ const ICONS: Record<WriteItem, readonly string[]> = {
   owner: ["M4 10l1.5-5h13L20 10", "M5 10v9h14v-9", "M4 10h16", "M10 19v-5h4v5"],
   report: ["M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z", "M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"],
 };
-const LABELS: Record<WriteItem, string> = { story: "동네 이야기", owner: "가게 소식·공지", report: "이웃 제보" };
+const LABELS: Record<WriteItem, string> = { story: "동네이야기", owner: "가게 소식·공지", report: "이웃 제보" };
 const HREFS: Record<Exclude<WriteItem, "report">, string> = { story: "/write/story", owner: "/owner/news" };
 
 const ITEM = "flex items-center justify-end gap-2.5 transition-all duration-200 ease-out motion-reduce:!transform-none motion-reduce:transition-none";

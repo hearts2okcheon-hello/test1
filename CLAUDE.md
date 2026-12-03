@@ -59,6 +59,7 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS · Supabase (Postgres + Au
 - 동네 이야기 작성자의 계정을 사유 기록(`admin_reveal_community_author`) 없이 보여 주는 것. 주민 글은 익명 또는 글쓴이가 고른 닉네임, 댓글은 글마다의 익명 번호(익명1, 익명2 …)로만 보인다 (ADR-035, ADR-037, ADR-039)
 - 댓글 작성자 id(`author_id`)를 화면·API 응답에 노출하는 것
 - 내 정보(이름·사는 곳·전화번호)를 본인·관리자 밖의 화면·API 응답에 노출하는 것, 비공개 가게 번호(`store_phone_public = false`)를 노출하는 것 (ADR-014)
+- 손님(주민)의 위치를 서버로 보내거나, DB·쿠키·기기 저장소 어디에든 적어 두는 것. 가게와의 거리는 손님 기기에서만 계산하고, 위치는 "가까운 순"을 누를 때만 묻는다 (ADR-041)
 - `.env*`·Supabase service role key를 커밋하거나 클라이언트 코드에서 쓰는 것
 
 ## 자주 쓰는 패턴

@@ -18,6 +18,8 @@
   --color-sage: #5E7A50;
   --color-sage-deep: #4A6340;
   --color-sage-soft: #E6F0DF;
+  /* 연한 초록 테두리: 글 화면의 "가게 보기" 버튼처럼 바탕 없이 선만 두른 버튼 (ADR-040) */
+  --color-sage-line: #B2C1A7;
 
   --color-coral: #D9706F;
   --color-coral-soft: #FBE3E1;

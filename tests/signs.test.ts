@@ -8,8 +8,10 @@ import {
   SIGN_STYLES,
   TIMED_KINDS,
   TIME_QUESTIONS,
+  cardBasisLine,
   castLine,
   formatClock,
+  scheduleBasisLabel,
   scheduleStyle,
   signChip,
   signStyle,
@@ -102,6 +104,45 @@ describe("영업 상태 문구 (T-QUICK-08)", () => {
     expect(signStyle("break")).toBe(SIGN_STYLES.break);
     expect(signChip("someday" as SignKind, "10:00")).toBe("소식 없음");
     expect(signTitle("someday" as SignKind, null)).toBe(SIGN_STYLES.none.title);
+  });
+});
+
+describe("영업 상태의 근거 글자 (T-CARD-01)", () => {
+  const COMPUTED: ScheduleStatus[] = ["open", "before_open", "break_time", "closed", "regular_holiday", "temp_closed"];
+
+  it("등록한 영업시간으로 계산한 상태에는 늘 '등록한 영업시간 기준' (영업중만이 아니다)", () => {
+    for (const status of COMPUTED) expect(scheduleBasisLabel(status, "hours")).toBe("등록한 영업시간 기준");
+  });
+
+  it("오늘 알린 것으로 정해진 상태는 '오늘 알림 기준'", () => {
+    for (const status of COMPUTED) expect(scheduleBasisLabel(status, "notice")).toBe("오늘 알림 기준");
+  });
+
+  it("영업시간을 몰라 계산하지 못한 상태와, 근거를 모르는 값에는 붙이지 않는다", () => {
+    expect(scheduleBasisLabel("unknown", "hours")).toBeNull();
+    expect(scheduleBasisLabel("open", null)).toBeNull();
+    expect(scheduleBasisLabel("open", undefined)).toBeNull();
+    expect(scheduleBasisLabel("open", "someday" as "hours")).toBeNull();
+  });
+});
+
+describe("가게 칸의 근거 줄 (T-CARD-02)", () => {
+  const card = (sign: SignKind, schedule_status: ScheduleStatus, schedule_basis: "notice" | "hours" = "hours") => ({ sign, schedule_status, schedule_basis });
+
+  it("오늘 알린 것이 없는 가게는 계산한 상태마다 근거 줄이 따로 있다 (영업시간 줄에 잇지 않는다)", () => {
+    for (const status of ["open", "before_open", "break_time", "closed", "regular_holiday"] as ScheduleStatus[]) {
+      expect(cardBasisLine(card("none", status))).toBe("등록한 영업시간 기준");
+    }
+  });
+
+  it("오늘 알린 팻말이 있는 가게에는 없다 (그 줄에는 출처와 시각을 적는다)", () => {
+    expect(cardBasisLine(card("open", "open", "notice"))).toBeNull();
+    expect(cardBasisLine(card("out", "break_time", "notice"))).toBeNull();
+    expect(cardBasisLine(card("checking", "open"))).toBeNull();
+  });
+
+  it("영업시간을 모르는 가게에는 없다", () => {
+    expect(cardBasisLine(card("none", "unknown"))).toBeNull();
   });
 });
 

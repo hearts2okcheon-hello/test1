@@ -12,6 +12,7 @@ import { deleteStoreWithPhotos } from "@/lib/admin-store";
 import { askDelete } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { formatPhone, parseHours } from "@/lib/hours";
+import { geocodeAddress, hasKakaoMaps } from "@/lib/kakaoMaps";
 import { STORE_CATEGORIES, signStyle } from "@/lib/signs";
 import { createClient } from "@/lib/supabase/client";
 import type { OwnerNotice, QueueItem, StoreSign, Weekday } from "@/lib/types";
@@ -149,19 +150,25 @@ export function StoreForm() {
       if (v === undefined && raw.trim() !== "") return show(`${label}요일 시간 형식을 확인해 주세요 (예: 09:00-19:00, 휴무)`, "think");
       if (v !== undefined) hours[d] = v;
     }
+    const address = String(form.get("address") ?? "").trim();
     setBusy(true);
+    // 주소의 좌표를 함께 적는다 (가까운 순 · 거리 표시 — ADR-041). 못 찾으면 좌표 없이 등록하고 그렇다고 알린다
+    const point = address ? await geocodeAddress(address) : null;
     const { error } = await createClient().rpc("admin_register_store", {
       p_name: name,
       p_category: String(form.get("category") ?? "").trim() || null,
-      p_address: String(form.get("address") ?? "").trim() || null,
+      p_address: address || null,
       p_regular_hours: Object.keys(hours).length ? hours : null,
       p_is_pilot: form.get("is_pilot") === "on",
       p_phone: ownerPhone.trim() || null,
       p_phone_public: form.get("phone_public") === "on",
+      p_lat: point?.lat ?? null,
+      p_lng: point?.lng ?? null,
     });
     setBusy(false);
     if (error) return show(errorMessage(error), "think");
-    show(`${name}을(를) 등록했어요.`, "proud");
+    if (address && hasKakaoMaps && !point) show(`${name}을(를) 등록했어요. 다만 주소의 정확한 위치를 찾지 못해서 거리가 나오지 않아요. 가게 화면의 "고치기"에서 주소를 번지까지 적어 주세요.`, "think", undefined, 8000);
+    else show(`${name}을(를) 등록했어요.`, "proud");
     formRef.current?.reset();
     setOwnerPhone("");
     router.refresh();
@@ -187,7 +194,7 @@ export function StoreForm() {
           {STORE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       </label>
-      <Field name="address" label="주소" />
+      <Field name="address" label="주소" hint="도로명 주소를 번지까지 적어 주세요 (예: 충북 옥천군 옥천읍 중앙로 99). 이 주소로 지도의 자리와, 손님과 가게 사이의 거리를 찾아요." />
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-bold">사장님 전화번호 (선택)</span>
         <input type="tel" inputMode="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(formatPhone(e.target.value))} placeholder="010-0000-0000" className="min-h-12 rounded-2xl border-2 border-line bg-white px-3 text-base" />
@@ -216,11 +223,12 @@ export function StoreForm() {
   );
 }
 
-function Field({ name, label, required }: { name: string; label: string; required?: boolean }) {
+function Field({ name, label, required, hint }: { name: string; label: string; required?: boolean; hint?: string }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-bold">{label}</span>
       <input name={name} required={required} className="min-h-12 rounded-2xl border-2 border-line bg-white px-3 text-base" />
+      {hint && <span className="text-xs leading-normal text-muted">{hint}</span>}
     </label>
   );
 }
