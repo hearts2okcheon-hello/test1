@@ -54,7 +54,7 @@ export function StoreGate({ storeName, acked, canRegister }: { storeName: string
   return (
     <>
       {href ? (
-        <Link href={href} className={MENU_ROW}>
+        <Link href={href} data-tour={storeName ? "my-store" : undefined} className={MENU_ROW}>
           {row}
         </Link>
       ) : (

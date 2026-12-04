@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { nextHalfHour } from "@/lib/clock";
 import { errorMessage } from "@/lib/errors";
-import { MEMO_MAX, NOTICE_KINDS, PROXY_MEMO_CHIPS, QUICK_KINDS, SIGN_STYLES, TIMED_KINDS, TIME_QUESTIONS, formatClock } from "@/lib/signs";
+import { MEMO_MAX, NOTICE_KINDS, PROXY_MEMO_CHIPS, QUICK_KINDS, SIGN_STYLES, TIMED_KINDS, TIME_QUESTIONS, clockWithRo } from "@/lib/signs";
 import { createClient } from "@/lib/supabase/client";
 import { seoulClock } from "@/lib/time";
 import type { NoticeKind, OwnerNotice } from "@/lib/types";
@@ -114,6 +114,7 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
               <button
                 key={k}
                 type="button"
+                data-tour={`notice-${k}`}
                 disabled={busy}
                 aria-pressed={on}
                 onClick={() => (on && current?.kind === k ? cancel(current) : post(k))}
@@ -151,7 +152,7 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
               onClick={() => post(askTime, time)}
               className="min-h-16 flex-1 rounded-[22px] border-2 border-sage-deep bg-sage font-display text-xl text-white disabled:opacity-60"
             >
-              {formatClock(time)}로 알리기
+              {clockWithRo(time)} 알리기
             </button>
             <button type="button" onClick={() => setAskTime(null)} className="min-h-16 shrink-0 rounded-[22px] border-2 border-line bg-card px-4 text-lg font-bold">
               몰라요

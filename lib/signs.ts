@@ -160,6 +160,12 @@ export function formatClock(time: string): string {
   return `${ampm} ${h12}시${m ? ` ${m}분` : ""}`;
 }
 
+/** 시각 뒤에 "로"를 붙인다: "오후 3시로" · "오후 6시 30분으로" (받침 있는 "분" 뒤에는 "으로") */
+export function clockWithRo(time: string): string {
+  const text = formatClock(time);
+  return `${text}${text.endsWith("분") ? "으로" : "로"}`;
+}
+
 /** 팻말 큰 문구. 시각이 있으면 덧붙인다 */
 export function signTitle(sign: SignKind, atTime: string | null): string {
   const base = signStyle(sign).title;

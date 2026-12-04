@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  clockWithRo,
   NOTICE_KINDS,
   QUICK_KINDS,
   REPORT_KINDS,
@@ -164,5 +165,13 @@ describe("시각", () => {
   it("timeOptions 는 30분 단위", () => {
     const t = timeOptions(7, 8);
     expect(t).toEqual(["07:00", "07:30", "08:00"]);
+  });
+});
+
+describe("시각 뒤의 \"로\" (T-CLOCK-01)", () => {
+  it("정각은 \"시로\", 분이 있으면 \"분으로\"", () => {
+    expect(clockWithRo("15:00")).toBe("오후 3시로");
+    expect(clockWithRo("18:30")).toBe("오후 6시 30분으로");
+    expect(clockWithRo("09:00:00")).toBe("오전 9시로");
   });
 });
