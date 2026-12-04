@@ -33,6 +33,11 @@ const TARGET_WAIT_MS = 3000;
 const SETTLE_MS = 1500;
 /** 짚은 곳 둘레의 여백 · 말풍선 꼬리 길이 · 화면 끝과의 간격 */
 const PAD = 6;
+/** 아래 탭처럼 아이콘과 글자만 감싸 밝게 남길 때(data-tour-part)의 여백 · 모서리 */
+const PART_PAD = 8;
+const PART_RADIUS = 14;
+/** 밝게 남긴 곳의 얇은 흰 선 · 은은한 바깥 빛 · 나머지를 덮는 반투명 검정 (깜빡이지 않는다) */
+const SPOT_SHADOW = "0 0 0 1.5px rgb(255 255 255 / 0.95), 0 0 14px 4px rgb(255 255 255 / 0.4), 0 0 0 200vmax rgb(0 0 0 / 0.55)";
 const TAIL = 14;
 const EDGE = 16;
 const MAX_WIDTH = 380;
@@ -43,7 +48,25 @@ const TAP_GAP_MS = 400;
 /** 안내를 띄울 수 있는 화면 */
 const START_PAGES = ["/", "/news", "/owner", "/owner/store"];
 
-type Box = { left: number; top: number; width: number; height: number; radius: number };
+type Box = { left: number; top: number; width: number; height: number; radius: number; pad: number };
+
+/** 밝게 남길 사각형. 대상 안에 data-tour-part 가 있으면 그것들(아이콘 · 글자)을 합친 자리만 쓴다 */
+function spotOf(el: HTMLElement): Box {
+  const parts = [...el.querySelectorAll<Element>("[data-tour-part]")].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  if (parts.length) {
+    const left = Math.min(...parts.map((r) => r.left));
+    const top = Math.min(...parts.map((r) => r.top));
+    const right = Math.max(...parts.map((r) => r.right));
+    const bottom = Math.max(...parts.map((r) => r.bottom));
+    return { left, top, width: right - left, height: bottom - top, radius: PART_RADIUS, pad: PART_PAD };
+  }
+  const r = el.getBoundingClientRect();
+  const radius = Math.min((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + PAD, (r.height + PAD * 2) / 2);
+  return { left: r.left, top: r.top, width: r.width, height: r.height, radius, pad: PAD };
+}
+
+const sameBox = (a: Box, b: Box) =>
+  Math.abs(a.left - b.left) < 0.5 && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5 && a.radius === b.radius && a.pad === b.pad;
 type View = { w: number; h: number; top: number; layoutH: number };
 
 /** 화면에 실제로 보이는 첫 번째 자리 (앞의 이름부터 찾는다) */
@@ -201,38 +224,41 @@ export function FirstGuide() {
         if (Date.now() - since > TARGET_WAIT_MS) setMissing(true);
         return;
       }
-      let r = el.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       // 대상이 화면 밖에 있으면 먼저 보이는 자리로 옮긴다. 강조가 다른 대상으로 옮겨 가면 한 번 더,
       // 단계가 바뀐 직후에는 화면이 다시 그려지며 대상이 밀려날 수 있어 잠깐 더 맞춘다 (그 뒤로는 사람이 스크롤한 자리를 따른다)
       if (scrolledFor !== el || Date.now() - since < SETTLE_MS) {
         scrolledFor = el;
         const vv = readView();
-        if (r.top < vv.top || r.bottom > vv.top + vv.h) {
-          el.scrollIntoView({ block: "center" });
-          r = el.getBoundingClientRect();
-        }
+        if (r.top < vv.top || r.bottom > vv.top + vv.h) el.scrollIntoView({ block: "center" });
       }
       setMissing(false);
-      const radius = Math.min((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + PAD, (r.height + PAD * 2) / 2);
-      setBox((b) =>
-        b && b.left === r.left && b.top === r.top && b.width === r.width && b.height === r.height && b.radius === radius
-          ? b
-          : { left: r.left, top: r.top, width: r.width, height: r.height, radius },
-      );
+      const next = spotOf(el);
+      setBox((b) => (b && sameBox(b, next) ? b : next));
+    };
+    // 주소창이 나타나고 사라지거나 화면 크기가 바뀌면 다음 그림 차례에 바로 다시 잰다 (어긋난 채로 흔들리지 않게)
+    let frame = 0;
+    const soon = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
     };
     measure();
     const timer = window.setInterval(measure, 200);
     const vv = window.visualViewport;
-    window.addEventListener("resize", measure);
-    window.addEventListener("scroll", measure, true);
-    vv?.addEventListener("resize", measure);
-    vv?.addEventListener("scroll", measure);
+    window.addEventListener("resize", soon);
+    window.addEventListener("scroll", soon, true);
+    vv?.addEventListener("resize", soon);
+    vv?.addEventListener("scroll", soon);
     return () => {
       window.clearInterval(timer);
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure, true);
-      vv?.removeEventListener("resize", measure);
-      vv?.removeEventListener("scroll", measure);
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", soon);
+      window.removeEventListener("scroll", soon, true);
+      vv?.removeEventListener("resize", soon);
+      vv?.removeEventListener("scroll", soon);
     };
   }, [step, path]);
 
@@ -276,6 +302,21 @@ export function FirstGuide() {
     return () => onPracticeDone(null);
   }, [guide, info, index, show]);
 
+  // 안내가 떠 있는 동안 뒤 화면이 스크롤되지 않게 잠근다 (주소창이 들락거리며 강조가 흔들리는 것도 막는다).
+  // 안내가 짚을 곳을 보이는 자리로 옮기는 스크롤(scrollIntoView)은 잠가도 된다
+  const active = !!guide;
+  useEffect(() => {
+    if (!active) return;
+    const html = document.documentElement;
+    const before = { overflow: html.style.overflow, overscroll: html.style.overscrollBehavior };
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    return () => {
+      html.style.overflow = before.overflow;
+      html.style.overscrollBehavior = before.overscroll;
+    };
+  }, [active]);
+
   // 글쇠 Esc 로 닫는다
   useEffect(() => {
     if (!step) return;
@@ -318,16 +359,16 @@ export function FirstGuide() {
   if (box) {
     const center = box.left + box.width / 2;
     const left = Math.min(Math.max(center - width / 2, EDGE), view.w - EDGE - width);
-    const below = view.top + view.h - (box.top + box.height + PAD + TAIL) - EDGE;
-    const above = box.top - PAD - TAIL - (view.top + EDGE);
+    const below = view.top + view.h - (box.top + box.height + box.pad + TAIL) - EDGE;
+    const above = box.top - box.pad - TAIL - (view.top + EDGE);
     const putBelow = below >= FITS_BELOW || below >= above;
-    bubble = putBelow ? { width, left, top: box.top + box.height + PAD + TAIL } : { width, left, bottom: view.layoutH - (box.top - PAD - TAIL) };
+    bubble = putBelow ? { width, left, top: box.top + box.height + box.pad + TAIL } : { width, left, top: box.top - box.pad - TAIL, transform: "translateY(-100%)" };
     maxHeight = Math.max(putBelow ? below : above, 120);
     tail = { x: Math.min(Math.max(center - left, 32), width - 32), side: putBelow ? "top" : "bottom" };
   }
 
   // 밝게 남긴 곳(구멍)만 누를 수 있게, 그 둘레를 네 조각으로 막는다. 설명만 하는 단계는 화면 전체를 막는다
-  const hole = box && { left: box.left - PAD, top: box.top - PAD, right: box.left + box.width + PAD, bottom: box.top + box.height + PAD };
+  const hole = box && { left: box.left - box.pad, top: box.top - box.pad, right: box.left + box.width + box.pad, bottom: box.top + box.height + box.pad };
   const blockers: React.CSSProperties[] =
     interactive && hole
       ? [
@@ -342,22 +383,23 @@ export function FirstGuide() {
     <>
       <div role="dialog" aria-modal={!interactive} aria-labelledby="ok-tour-title" data-no-swipe className="pointer-events-none fixed inset-0 z-[150]">
         {blockers.map((s, i) => (
-          <div key={i} aria-hidden className="pointer-events-auto absolute" style={s} />
+          <div key={i} aria-hidden className="pointer-events-auto absolute touch-none" style={s} />
         ))}
 
         {ready &&
           (box ? (
-            // 짚은 곳만 밝게 남기고 나머지는 반투명 검정으로 (둘레의 큰 그림자로 덮는다). 모서리는 대상을 따른다
+            // 짚은 곳만 밝게 남기고 나머지는 반투명 검정으로 (둘레의 큰 그림자로 덮는다).
+            // 테두리는 얇은 흰 선과 네 방향 고르게 퍼지는 은은한 빛. 모서리는 대상을 따른다 (아래 탭은 작은 둥근 네모)
             <div
               aria-hidden
-              className="pointer-events-none absolute ring-2 ring-white"
+              className="pointer-events-none absolute"
               style={{
-                left: box.left - PAD,
-                top: box.top - PAD,
-                width: box.width + PAD * 2,
-                height: box.height + PAD * 2,
+                left: box.left - box.pad,
+                top: box.top - box.pad,
+                width: box.width + box.pad * 2,
+                height: box.height + box.pad * 2,
                 borderRadius: box.radius,
-                boxShadow: "0 0 0 200vmax rgb(0 0 0 / 0.55)",
+                boxShadow: SPOT_SHADOW,
               }}
             />
           ) : (
@@ -365,7 +407,9 @@ export function FirstGuide() {
           ))}
 
         {ready && (
-          <div key={step.id} className="ok-pop pointer-events-auto absolute rounded-[28px] bg-white shadow-lg" style={bubble}>
+          // 바깥 칸이 자리를 잡고(transform 포함), 안쪽 칸만 튀어나오듯 나타난다 (나타나는 동안 자리가 튀지 않게)
+          <div key={step.id} className="pointer-events-auto absolute" style={bubble}>
+          <div className="ok-pop relative rounded-[28px] bg-white shadow-lg">
             {tail && <span aria-hidden className="absolute size-5 rotate-45 bg-white" style={{ left: tail.x - 10, ...(tail.side === "top" ? { top: -9 } : { bottom: -9 }) }} />}
             <div className="relative flex flex-col items-center gap-2.5 overflow-y-auto px-5 pt-5 pb-3 text-center" style={{ maxHeight }}>
               <span className="rounded-full bg-sage-soft px-3.5 py-0.5 font-display text-[16px] text-sage-deep">
@@ -396,6 +440,7 @@ export function FirstGuide() {
                 </button>
               )}
             </div>
+          </div>
           </div>
         )}
       </div>

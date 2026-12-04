@@ -34,10 +34,12 @@ export function BottomNav({ at }: { at?: string } = {}) {
                 if (here === t.href) window.dispatchEvent(new CustomEvent(TAB_RESELECT, { detail: t.href }));
               }}
               className={`flex flex-col items-center justify-center gap-[3px] font-display text-sm ${on ? "text-sage-deep" : "text-muted"}`}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {/* data-tour-part: 단계별 안내가 탭 전체가 아니라 아이콘과 글자만 감싸 밝게 남긴다.
+                  글자는 줄 간격 없이 재고(leading-none), 위아래 3px 로 원래 줄 높이(20px)와 자리를 그대로 둔다 */}
+              <svg data-tour-part width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 {t.paths.map((d) => <path key={d} d={d} />)}
               </svg>
-              {t.label}
+              <span data-tour-part className="my-[3px] leading-none">{t.label}</span>
             </Link>
           );
         })}
