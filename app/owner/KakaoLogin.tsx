@@ -26,6 +26,7 @@ export function KakaoLogin({ ready, login }: { ready: boolean; login?: string })
       </div>
       <button
         type="button"
+        data-tour="kakao"
         disabled={busy}
         onClick={() => {
           if (!ready) return setError(MESSAGES.unavailable);

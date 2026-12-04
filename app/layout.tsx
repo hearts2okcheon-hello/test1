@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Jua, Noto_Sans_KR } from "next/font/google";
 import { Suspense } from "react";
 import { ConfirmDeleteHost } from "@/components/ConfirmDeleteHost";
+import { FirstGuide } from "@/components/FirstGuide";
 import { InAppGate } from "@/components/InAppGate";
 import { NavLoading } from "@/components/NavLoading";
 import { OwnerAlertHost } from "@/components/OwnerAlertHost";
@@ -69,6 +70,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PwaSetup />
         <BadgeSync />
         <SessionGuard />
+        {/* 처음 쓰는 사람 안내: 홈을 처음 열면 한 번만 (ADR-043) */}
+        <FirstGuide />
       </body>
     </html>
   );

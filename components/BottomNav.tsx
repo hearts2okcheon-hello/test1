@@ -28,6 +28,7 @@ export function BottomNav({ at }: { at?: string } = {}) {
               key={t.href}
               href={t.href}
               prefetch
+              data-tour={`tab-${t.href === "/" ? "home" : t.href === "/news" ? "news" : "owner"}`}
               aria-current={on ? "page" : undefined}
               onClick={() => {
                 if (here === t.href) window.dispatchEvent(new CustomEvent(TAB_RESELECT, { detail: t.href }));
