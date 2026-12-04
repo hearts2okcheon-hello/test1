@@ -320,6 +320,8 @@ MVP에 푸시 알림은 없다(brd 범위 밖). 그래서:
 | `save_schedule(store, kind, start, end, from?, to?, note?, closure_id?, plan_ids?)` · `clear_day_plans(store, plan_ids)` | 사장님·admin | 가게 캘린더: 기간으로 일정 넣기·고치기(들어간 날 수를 돌려줌) · 묶인 일정 지우기 (ADR-015) |
 | `get_my_alerts(limit?)` · `get_my_alert_count()` · `mark_alert_read(id)` · `mark_all_alerts_read()` | 로그인 | 받은 알림(최근 30일, 새것부터) · 안 읽은 수 · 읽음 처리. `get_my_alerts`는 알림마다 `kind`(favorite · open_check · report · reply · other)와 `needs_action`(할 일이 남은 가장 새 오픈 시간 확인일 때만 참: 오늘 온 알림이고 오늘 소식·임시휴무·늦게 여는 일정이 없을 때)을 함께 준다 (ADR-030) |
 | `admin_list_content()` | admin | 소식·댓글 최근 50개 |
+| `admin_list_community_comments(limit?)` | admin | 동네 이야기·사장님 소식에 달린 댓글 최근 100개(200까지). 이름은 화면과 같게(익명N·글쓴이·가게), 작성자 id 없음. 작성자는 `admin_reveal_community_comment_author(comment, reason)`로 사유를 남기고만 본다 (`20261204000000_admin_comments_residents.sql`) |
+| `admin_list_residents()` | admin | 내 정보를 등록한 주민 + 연결된 가게 + `wants_store`(가게 등록 의사, null 은 false 로) |
 | `admin_upsert_store(store_id?, name, category?, address?, regular_hours?, is_pilot?, lat?, lng?)` · `admin_register_store(name, category?, address?, regular_hours?, is_pilot?, phone?, phone_public?, lat?, lng?)` | admin | 가게 등록·수정 (store_id가 없으면 새로 등록) · 대리 등록 화면의 새 가게 등록. 좌표는 사장님의 등록 · 수정과 같은 규칙으로 받는다 (ADR-041) |
 | `admin_get_queue()` | admin | 엇갈림·무응답 제보 |
 | `admin_list_owner_codes()` | admin | 번호·코드·가게·연결된 기기 수 |

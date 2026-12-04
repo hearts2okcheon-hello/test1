@@ -178,6 +178,7 @@
 | T-ALERT-10~11 | 알림 종류·제목·누를 곳 (화면) | 모르는 종류는 other, 제목 앞의 그림 글자(⭐ 🔔 💬)는 뗌. "영업 상태 설정"은 오픈 시간 확인이고 서버가 할 일이 남았다고 할 때만, 소식만 전하는 알림에는 없음 | `tests/alerts.test.ts` |
 | T-COMM-LIKE-01~04 | 동네 이야기 공감 | 한 사람 한 번, 취소, 없는 글은 불가 | `supabase/tests/community_likes_test.sql` |
 | T-ADMIN-INFO-01~04 | 관리자 가게 정보·작성자 확인 | 관리자만, 사유 필수, 기록이 남음 | `supabase/tests/admin_owner_author_test.sql` |
+| T-ADMIN-INFO-05~08 | 관리자 댓글 목록·댓글 작성자 확인·주민 가게 등록 의사 | 관리자만, 지운 댓글 빼기, 작성자 id 없음, 사유 필수·기록, wants_store 보임 | `supabase/tests/admin_comments_residents_test.sql` |
 | T-LIST-01~02 | 가게 목록 상태 고르기·목록 안 검색 | 펼친 메뉴는 전체 · 영업중 · 휴무중 · 외출중 순서(영업 전 · 쉬는 시간 · 잠깐 쉬어요는 휴무중 묶음), 이름·분류·동네·쪽지 | `tests/store-filter.test.ts` |
 | T-NEWS-01 | 옥천신문 기사 목록 읽기 | 번호·제목·분야·날짜, 기사 화면의 줄거리·사진·시각, 구조가 바뀌어도 죽지 않음 | `tests/okinews.test.ts` |
 | T-NEWS-02 | 목록 날짜 | 연도 없는 날짜를 올해로, 해가 바뀐 직후에는 지난해로 | `tests/okinews.test.ts` |

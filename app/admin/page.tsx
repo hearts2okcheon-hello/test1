@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Osori } from "@/components/Osori";
 import { SignOutButton } from "@/components/SignOutButton";
 import { createClient } from "@/lib/supabase/server";
-import type { AdminContent, CommunityAdminPost, Metrics, QueueItem, ResidentItem, StoreArticle, StoreInfoItem, StoreSign } from "@/lib/types";
+import type { AdminContent, CommunityAdminComment, CommunityAdminPost, Metrics, QueueItem, ResidentItem, StoreArticle, StoreInfoItem, StoreSign } from "@/lib/types";
 import { QueueList, StoreForm, StoreManager } from "./AdminPanels";
 import { ContentPanel } from "./ContentPanel";
 import { UserInfoPanel } from "./UserInfoPanel";
@@ -101,8 +101,18 @@ async function StoresTab() {
 
 async function ContentTab() {
   const supabase = await createClient();
-  const [{ data }, community] = await Promise.all([supabase.rpc("admin_list_content"), supabase.rpc("admin_list_community")]);
-  return <ContentPanel content={(data ?? { posts: [], comments: [] }) as AdminContent} community={(community.data ?? []) as CommunityAdminPost[]} />;
+  const [{ data }, community, comments] = await Promise.all([
+    supabase.rpc("admin_list_content"),
+    supabase.rpc("admin_list_community"),
+    supabase.rpc("admin_list_community_comments", { p_limit: 100 }),
+  ]);
+  return (
+    <ContentPanel
+      content={(data ?? { posts: [], comments: [] }) as AdminContent}
+      community={(community.data ?? []) as CommunityAdminPost[]}
+      comments={(comments.data ?? []) as CommunityAdminComment[]}
+    />
+  );
 }
 
 /** 기본 기간: 최근 7일 */

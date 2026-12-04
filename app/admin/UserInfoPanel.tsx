@@ -71,12 +71,15 @@ function ResidentPanel({ items }: { items: ResidentItem[] }) {
     }
   }
 
+  // 가입할 때 "가게를 등록할 것입니까?"에 예라고 했지만 아직 가게가 없는 주민 (ADR-019)
+  const wanting = items.filter((r) => r.wants_store && !r.store_name).length;
   const needle = q.replace(/[\s-]/g, "");
   const filtered = items.filter((r) => !needle || r.name.replace(/\s/g, "").includes(needle) || r.phone.includes(needle));
 
   return (
     <section className="flex flex-col gap-2">
       <h2 className="font-display text-[22px] font-normal">등록된 주민 {items.length}명</h2>
+      {wanting > 0 && <p className="text-sm text-muted">가게 등록 의사가 있는 주민 {wanting}명 (아직 가게 없음)</p>}
       {items.length > 0 && <input aria-label="주민 찾기" value={q} onChange={(e) => setQ(e.target.value)} placeholder="주민 이름·전화번호로 찾기" className={INPUT} />}
       {items.length === 0 && <p className="rounded-[20px] border-2 border-dashed border-line px-4 py-3 text-sm text-muted">아직 내 정보를 등록한 주민이 없어요.</p>}
       {filtered.map((r) => (
@@ -84,6 +87,9 @@ function ResidentPanel({ items }: { items: ResidentItem[] }) {
           <div className="flex items-center gap-2">
             <p className="min-w-0 flex-1 text-base break-words text-muted">
               <b className="font-bold text-ink">{r.name}</b>, {formatPhone(r.phone)}
+              {r.wants_store && !r.store_name && (
+                <span className="ml-1.5 inline-block rounded-full border border-sage-line bg-sage-soft px-2 align-middle text-xs font-bold text-sage-deep">가게 등록 희망</span>
+              )}
               <span className="block text-sm">
                 {[r.nickname, r.area, r.store_name ? `가게: ${r.store_name}` : null].filter(Boolean).join(" · ")}
               </span>

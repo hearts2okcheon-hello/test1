@@ -113,6 +113,22 @@ export function StoreManager({ stores, notices }: { stores: StoreSign[]; notices
             {store.sign === "none" ? <ScheduleBadge status={store.schedule_status} /> : <SignChip sign={store.sign} atTime={store.at_time} />}
           </div>
           <NoticeButtons key={store.store_id} storeId={store.store_id} current={current} proxy />
+          {/* 사장님 화면을 관리자가 그 가게로 연다 (?store=). 권한은 RPC 가 다시 확인한다 */}
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              ["edit", "가게 정보 고치기"],
+              ["calendar", "캘린더"],
+              ["news", "사장님 소식"],
+            ].map(([path, label]) => (
+              <Link
+                key={path}
+                href={`/owner/${path}?store=${store.store_id}`}
+                className="flex min-h-12 items-center justify-center rounded-2xl border-2 border-line bg-white px-1 text-center text-sm font-bold leading-tight"
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
           <div className="flex gap-2">
             <Link href={`/stores/${store.store_id}`} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl border-2 border-line bg-white text-sm font-bold">
               가게 페이지 보기
