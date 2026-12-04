@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { nextHalfHour } from "@/lib/clock";
 import { errorMessage } from "@/lib/errors";
 import { MEMO_MAX, NOTICE_KINDS, PROXY_MEMO_CHIPS, QUICK_KINDS, SIGN_STYLES, TIMED_KINDS, TIME_QUESTIONS, clockWithRo } from "@/lib/signs";
 import { createClient } from "@/lib/supabase/client";
 import { seoulClock } from "@/lib/time";
+import { noticeTap } from "@/lib/tour";
 import type { NoticeKind, OwnerNotice } from "@/lib/types";
+import { practiceDone, usePractice } from "./practice";
 import { TimeWheel } from "./TimeWheel";
 import { useToast } from "./Toast";
 
@@ -15,7 +17,8 @@ import { useToast } from "./Toast";
  * 원탭 공지 (MVP ①). 누르면 바로 방송, 5분 안에 되돌리기.
  * 켜진 버튼을 다시 누르면 그 알림을 취소한다: 알림이 지워지고 가게 상태는 앞의 것으로 돌아간다 (cancel_notice, ADR-038).
  * 사장님 화면과 옥천신문 대리 등록(proxy)이 같이 쓴다. 사장님 화면에는 여섯 가지(영업 중 · 오늘 휴무는 "오늘의 가게 상태"에서 고른다),
- * 대리 등록에는 여덟 가지와 쪽지 한 줄 더하기가 보인다
+ * 대리 등록에는 여덟 가지와 쪽지 한 줄 더하기가 보인다.
+ * 내 가게 체험(ADR-045) 중에는 아무것도 방송하거나 취소하지 않는다: 외출 중은 시간 고르기만 열고, 알리기는 연습 성공만 알린다
  */
 export function NoticeButtons({ storeId, current, proxy = false }: { storeId: string; current: OwnerNotice | null; proxy?: boolean }) {
   const router = useRouter();
@@ -29,6 +32,22 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
   useEffect(() => setShown(null), [current?.id]);
   const pressed = shown ? shown.kind : (current?.kind ?? null);
   const kinds = proxy ? NOTICE_KINDS : QUICK_KINDS;
+  const practicing = usePractice("store") !== null && !proxy;
+  // 연습이 끝나면 연습으로 연 시간 고르기를 닫는다
+  const wasPracticing = useRef(false);
+  useEffect(() => {
+    if (wasPracticing.current && !practicing) setAskTime(null);
+    wasPracticing.current = practicing;
+  }, [practicing]);
+
+  function tap(kind: NoticeKind, on: boolean) {
+    const act = noticeTap({ practicing, kind, on });
+    if (act === "practice-open") {
+      setTime("15:00");
+      setAskTime(kind);
+    } else if (act === "cancel" && current) cancel(current);
+    else if (act === "post") post(kind);
+  }
 
   async function post(kind: NoticeKind, atTime: string | null = null) {
     setBusy(true);
@@ -117,7 +136,7 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
                 data-tour={`notice-${k}`}
                 disabled={busy}
                 aria-pressed={on}
-                onClick={() => (on && current?.kind === k ? cancel(current) : post(k))}
+                onClick={() => tap(k, on && current?.kind === k)}
                 className="flex min-h-[68px] items-center gap-2.5 rounded-[20px] border-2 px-3.5 text-left transition-colors duration-100"
                 style={{ background: on ? s.bg : "#FFFDF8", borderColor: on ? s.fg : "#E8DCC8", color: on ? s.fg : undefined }}
               >
@@ -144,12 +163,15 @@ export function NoticeButtons({ storeId, current, proxy = false }: { storeId: st
             {TIME_QUESTIONS[askTime] ?? "몇 시인가요?"}{" "}
             <span className="font-sans text-[13px] text-muted">(몰라도 괜찮아요)</span>
           </span>
-          <TimeWheel value={time} onChange={setTime} label="시간 고르기" />
+          <div data-tour="notice-time">
+            <TimeWheel value={time} onChange={setTime} label="시간 고르기" />
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
+              data-tour="notice-send"
               disabled={busy}
-              onClick={() => post(askTime, time)}
+              onClick={() => (practicing ? practiceDone() : post(askTime, time))}
               className="min-h-16 flex-1 rounded-[22px] border-2 border-sage-deep bg-sage font-display text-xl text-white disabled:opacity-60"
             >
               {clockWithRo(time)} 알리기

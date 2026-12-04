@@ -1,15 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { addMonth, monthGrid, seoulToday } from "@/lib/calendar";
 import { askDelete } from "@/lib/confirm";
 import { errorMessage } from "@/lib/errors";
 import { dayLabel, dayLine, lastPlanDay, planText, type DayTone } from "@/lib/plans";
 import { SCHEDULE_KINDS, bandOf, calendarEnd, dayMark, daysBetween, defaultTimes, kindAllowed, rangeLabel, scheduleText, schedulesOf, tapRange, type Schedule, type ScheduleKind } from "@/lib/schedule";
 import { MEMO_MAX } from "@/lib/signs";
+import { practiceDay } from "@/lib/tour";
 import { createClient } from "@/lib/supabase/client";
 import type { DayPlan, RegularHours, TempClosure } from "@/lib/types";
+import { practiceDone, usePractice } from "./practice";
 import { SubmitButton, SubmitError, useSubmit } from "./SubmitButton";
 import { TimeWheel } from "./TimeWheel";
 import { useToast } from "./Toast";
@@ -48,7 +50,9 @@ function Icon({ paths, size = 26 }: { paths: string[]; size?: number }) {
  * 가게 캘린더 (ADR-015). 휴무 빨강 · 일정 파랑 · 평소 검정, 숫자 아래 작은 글씨로 유형을 적는다.
  * editable(사장님·관리자): 날짜를 눌러 기간을 고르고 → 유형을 골라 → "일정 등록". 등록된 일정은 고치고 지운다.
  * editable 이 아니면(주민): 날짜를 눌러 그날 일정을 본다.
- * embedded 는 가게 화면의 달력 창 안에 넣을 때 (머리말을 뺀다)
+ * embedded 는 가게 화면의 달력 창 안에 넣을 때 (머리말을 뺀다).
+ * 가게 캘린더 체험(ADR-045) 중에는 저장하지 않는다: 저장하기는 연습 성공만 알리고, 비어 있는 기간 · 유형은 예시(내일 · 휴무)로 채우며,
+ * 연습이 끝나면 칸을 비운다
  */
 export function OwnerCalendar({
   storeId,
@@ -85,6 +89,8 @@ export function OwnerCalendar({
   const [busy, setBusy] = useState(false);
   const submit = useSubmit();
   const form = useRef<HTMLElement>(null);
+  const practice = usePractice("calendar");
+  const practicing = practice !== null && editable;
 
   const [y, m] = ym;
   const start = range.start;
@@ -95,6 +101,23 @@ export function OwnerCalendar({
   // 이미 시작한 휴무를 고치는 중이면 시작일은 그대로 둔다
   const startLocked = !!start && start < today;
   const firstMonth = monthOf(startLocked && start ? start : today);
+
+  // 연습: "다음"으로 넘어오면서 비어 있는 칸은 예시로 채운다 (고른 값은 덮어쓰지 않는다). 연습이 끝나면 칸을 비운다
+  const wasPracticing = useRef(false);
+  useEffect(() => {
+    if (!editable) return;
+    if (practice === "kind" || practice === "save") {
+      if (!range.start) {
+        const day = practiceDay(today);
+        setRange({ start: day, end: day });
+        setYm(monthOf(day));
+      }
+      if (practice === "save" && !kind) chooseKind("closed");
+    }
+    if (wasPracticing.current && !practice) reset();
+    wasPracticing.current = practice !== null;
+    // 단계가 바뀔 때만 본다
+  }, [practice]);
 
   function reset() {
     setRange({ start: null, end: null });
@@ -157,6 +180,8 @@ export function OwnerCalendar({
   function save() {
     if (submit.locked || busy) return;
     if (!start || !end || !kind) return;
+    // 연습 중에는 저장하지 않는다
+    if (practicing) return practiceDone();
     if (kind === "out" && from >= to) return show("돌아오는 시각이 나가는 시각보다 뒤여야 해요.", "think");
     let entered: number | null = null;
     submit.run(
@@ -369,6 +394,7 @@ export function OwnerCalendar({
             <div className="flex flex-col gap-2">
               <button
                 type="button"
+                data-tour="cal-period"
                 aria-expanded={periodOpen}
                 aria-controls={`${uid}-period`}
                 onClick={() => setPeriodOpen(!periodOpen)}
@@ -386,7 +412,7 @@ export function OwnerCalendar({
               {periodOpen && (
                 // 날짜 칸은 칸마다 200px 넘게 자리가 날 때만 나란히 놓인다. 휴대폰 폭에서는 한 줄에 하나씩이라,
                 // 아이폰이 날짜 칸을 제 너비대로 그리더라도 두 칸이 서로 닿거나 화면 밖으로 나가지 않는다
-                <div id={`${uid}-period`} className="flex flex-wrap gap-3">
+                <div id={`${uid}-period`} data-tour="cal-dates" className="flex flex-wrap gap-3">
                   <label className="flex min-w-0 grow basis-[200px] flex-col gap-1.5">
                     <span className="text-lg font-bold">시작하는 날</span>
                     <input type="date" value={start ?? ""} min={today} max={last} disabled={startLocked} onChange={(e) => typeStart(e.target.value)} className={`${DATE_FIELD} disabled:bg-sand disabled:text-muted`} />
@@ -407,6 +433,7 @@ export function OwnerCalendar({
                   <button
                     key={k.id}
                     type="button"
+                    data-tour={k.id === "closed" ? "cal-kind-closed" : undefined}
                     aria-pressed={kind === k.id}
                     disabled={!!end && !kindAllowed(k.id, end, today)}
                     onClick={() => chooseKind(k.id)}
@@ -460,15 +487,17 @@ export function OwnerCalendar({
 
             <SubmitError message={submit.error} />
             {/* 아직 누를 수 없을 때는 무엇을 골라야 하는지 적어 둔다. 다 고르면 "저장하기" */}
-            <SubmitButton
-              kind="save"
-              type="button"
-              phase={submit.phase}
-              idleLabel={!start ? "날짜를 골라 주세요" : !kind ? "일정 유형을 골라 주세요" : undefined}
-              disabled={busy || !start || !kind}
-              onClick={save}
-              className="min-h-16 rounded-[22px] font-display text-xl disabled:border-line disabled:bg-sand disabled:text-muted"
-            />
+            <div data-tour="cal-save" className="flex flex-col">
+              <SubmitButton
+                kind="save"
+                type="button"
+                phase={submit.phase}
+                idleLabel={!start ? "날짜를 골라 주세요" : !kind ? "일정 유형을 골라 주세요" : undefined}
+                disabled={busy || !start || !kind}
+                onClick={save}
+                className="min-h-16 rounded-[22px] font-display text-xl disabled:border-line disabled:bg-sand disabled:text-muted"
+              />
+            </div>
           </section>
 
           <section aria-labelledby={`${uid}-all`} className="flex flex-col gap-2">

@@ -68,11 +68,11 @@ export function InstallButton() {
             {inApp ? (
               <>
                 <p className="text-[17px] leading-relaxed">
-                  {inApp === "kakao" ? "카카오톡" : "이 앱"} 안에서는 홈 화면에 추가할 수 없어요. <b>{ios ? "사파리" : "크롬"}</b>로 다시 열어 주세요.
+                  {inApp === "kakao" ? "카카오톡" : "이 앱"} 안에서는 홈 화면에 추가할 수 없어요. <b>{ios ? "사파리" : "크롬"}</b>{ios ? "로" : "으로"} 다시 열어 주세요.
                 </p>
                 {inApp === "kakao" || !ios ? (
                   <button type="button" onClick={openExternally} className="min-h-14 rounded-[18px] border-2 border-sage-deep bg-sage font-display text-lg text-white">
-                    {ios ? "사파리" : "크롬"}로 열기
+                    {ios ? "사파리로 열기" : "크롬으로 열기"}
                   </button>
                 ) : (
                   <p className="text-[16px] leading-relaxed text-muted">오른쪽 아래 <b className="text-ink">⋯</b> 또는 <b className="text-ink">공유</b>에서 <b className="text-ink">Safari로 열기</b>를 눌러 주세요.</p>
@@ -88,7 +88,7 @@ export function InstallButton() {
               </ol>
             )}
             <button type="button" onClick={() => setHelp(false)} className="mt-1 min-h-14 rounded-[18px] border-2 border-yellow-deep bg-yellow font-display text-lg">
-              알겠어요
+              확인했어요
             </button>
           </div>
         </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { practiceDone, usePractice } from "@/components/practice";
 import { SubmitButton, SubmitError, useSubmit } from "@/components/SubmitButton";
 import { useToast } from "@/components/Toast";
 import { useAutoGrow } from "@/components/useAutoGrow";
@@ -11,6 +12,7 @@ import { storyAuthors, storyNotice, type StoryAuthor } from "@/lib/plaza";
 import { STORY_TITLE_MAX, storyHref } from "@/lib/posts";
 import { afterPostHref } from "@/lib/submit";
 import { createClient } from "@/lib/supabase/client";
+import { PRACTICE_BODY } from "@/lib/tour";
 
 const BODY_MAX = 500;
 /** 제목의 글자 수는 한도에 가까워졌을 때(열 글자가 남았을 때)부터만 보여 준다 */
@@ -27,7 +29,9 @@ const TITLE_HINT_FROM = STORY_TITLE_MAX - 10;
  * 가게 이름으로 쓰는 글은 여기서 쓰지 않는다: 사장님은 "가게 소식·공지"로 쓰고 그 글은 사장님 소식 줄에 나온다.
  * 올리기 버튼은 화면 아래에 붙이지 않고 내용 맨 아래에 둔다. 내용을 써야 눌리고, 올리는 동안에는 버튼 안에서 알려 주며 두 번 올라가지 않는다.
  * 올리면 "올렸어요!"가 잠깐 보인 뒤 소통광장의 동네이야기 줄로 간다 (방금 올린 글이 맨 위에 있다, ADR-028).
- * post 가 있으면 그 글을 고친다 (글쓴이 본인만, ADR-025). 작성자 표시는 올린 뒤에는 바꾸지 못한다. 저장하면 들어온 화면으로 돌아간다
+ * post 가 있으면 그 글을 고친다 (글쓴이 본인만, ADR-025). 작성자 표시는 올린 뒤에는 바꾸지 못한다. 저장하면 들어온 화면으로 돌아간다.
+ * 동네이야기 체험(ADR-045) 중에는 올리지 않는다: 올리기는 연습 성공만 알리고, 내용이 비어 있으면 예시 문장을 채우며,
+ * 연습이 끝나면 연습 전의 칸으로 되돌린다
  */
 export function CommunityComposer({
   signedIn,
@@ -54,12 +58,31 @@ export function CommunityComposer({
   const titleMax = Math.max(STORY_TITLE_MAX, post?.title?.length ?? 0);
   const choices = storyAuthors(nickname);
 
+  // 연습: 시작할 때의 칸을 적어 두었다가 끝나면 되돌린다. 내용 다음 단계로 넘어올 때 비어 있으면 예시를 채운다
+  const practice = usePractice("story");
+  const practicing = practice !== null && !post;
+  const before = useRef<{ title: string; body: string; author: StoryAuthor } | null>(null);
+  useEffect(() => {
+    if (post) return;
+    if (practice && !before.current) before.current = { title, body, author };
+    if ((practice === "author" || practice === "post") && !body.trim()) setBody(PRACTICE_BODY);
+    if (!practice && before.current) {
+      setTitle(before.current.title);
+      setBody(before.current.body);
+      setAuthor(before.current.author);
+      before.current = null;
+    }
+    // 단계가 바뀔 때만 본다
+  }, [practice]);
+
   function send() {
     if (submit.locked) return;
     const t = title.trim();
     const b = body.trim();
     if (!b) return show("내용을 써 주세요.", "think");
     if (b.length > BODY_MAX) return show("글이 너무 길어요. 조금 줄여 주세요.", "think");
+    // 연습 중에는 올리지 않는다
+    if (practicing) return practiceDone();
     submit.run(
       async () => {
         const supabase = createClient();
@@ -130,6 +153,7 @@ export function CommunityComposer({
         </label>
         <textarea
           id="story-body"
+          data-tour="story-body"
           ref={bodyRef}
           value={body}
           maxLength={BODY_MAX}
@@ -203,6 +227,7 @@ export function CommunityComposer({
               return (
                 <label
                   key={c.id}
+                  data-tour={c.disabled ? undefined : `story-author-${c.id}`}
                   className={`flex min-h-16 items-center gap-3 rounded-2xl border-2 px-3.5 py-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sage-deep ${
                     c.disabled ? "border-dashed border-line bg-transparent" : on ? "cursor-pointer border-sage-deep bg-sage-soft" : "cursor-pointer border-line bg-white"
                   }`}
@@ -227,7 +252,9 @@ export function CommunityComposer({
 
       <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
         <SubmitError message={submit.error} />
-        <SubmitButton kind={post ? "save" : "post"} phase={submit.phase} disabled={!body.trim()} className="min-h-14 rounded-2xl font-display text-xl disabled:opacity-50" />
+        <div data-tour="story-post" className="flex flex-col">
+          <SubmitButton kind={post ? "save" : "post"} phase={submit.phase} disabled={!body.trim()} className="min-h-14 rounded-2xl font-display text-xl disabled:opacity-50" />
+        </div>
       </div>
       {node}
     </form>

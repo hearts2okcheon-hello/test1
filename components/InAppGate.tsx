@@ -41,7 +41,8 @@ export function InAppGate() {
   }, []);
 
   if (!app || closed) return null;
-  const browser = ios ? "사파리" : "크롬";
+  // 받침이 있는 "크롬"은 "으로", 없는 "사파리"는 "로"
+  const openLabel = ios ? "사파리로 열기" : "크롬으로 열기";
   const canOpen = app === "kakao" || !ios;
 
   return (
@@ -56,7 +57,7 @@ export function InAppGate() {
       </span>
       {canOpen && (
         <button type="button" onClick={openExternally} className="min-h-11 shrink-0 rounded-2xl border-2 border-sage-deep bg-sage px-3 font-display text-[15px] text-white">
-          {browser}로 열기
+          {openLabel}
         </button>
       )}
       <button type="button" aria-label="안내 닫기" onClick={() => setClosed(true)} className="flex size-10 shrink-0 items-center justify-center text-xl text-muted">

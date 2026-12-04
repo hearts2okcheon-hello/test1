@@ -11,9 +11,9 @@ const ICONS = {
   bookmark: ["M6.5 4h11v16l-5.5-4-5.5 4z"],
 } as const;
 
-function MenuRow({ href, icon, title }: { href: string; icon: keyof typeof ICONS; title: string }) {
+function MenuRow({ href, icon, title, tour }: { href: string; icon: keyof typeof ICONS; title: string; tour?: string }) {
   return (
-    <Link href={href} className={MENU_ROW}>
+    <Link href={href} data-tour={tour} className={MENU_ROW}>
       <MenuIcon paths={ICONS[icon]} />
       <span className={MENU_TITLE}>{title}</span>
       <MenuChevron />
@@ -34,7 +34,7 @@ export function MyMenu({ registered, storeName, storeAck, showStore }: { registe
       {storeName && (
         <>
           <MenuRow href="/owner/news" icon="pen" title="소식·공지 올리기" />
-          <MenuRow href="/owner/calendar" icon="calendar" title="가게 캘린더" />
+          <MenuRow href="/owner/calendar" icon="calendar" title="가게 캘린더" tour="my-calendar" />
           <MenuRow href="/owner/edit" icon="gear" title="가게 정보 고치기" />
         </>
       )}

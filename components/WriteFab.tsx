@@ -98,7 +98,7 @@ export function WriteFab({ owner = false }: { owner?: boolean }) {
                   {inner}
                 </button>
               ) : (
-                <Link key={item} href={HREFS[item]} tabIndex={open ? 0 : -1} className={cls} style={style}>
+                <Link key={item} href={HREFS[item]} tabIndex={open ? 0 : -1} data-tour={open && item === "story" ? "fab-story" : undefined} className={cls} style={style}>
                   {inner}
                 </Link>
               );
@@ -110,6 +110,7 @@ export function WriteFab({ owner = false }: { owner?: boolean }) {
             aria-label={open ? "쓰기 닫기" : "쓰기"}
             aria-expanded={open}
             aria-controls="write-menu"
+            data-tour="write-fab"
             onClick={() => setOpen(!open)}
             className="pointer-events-auto flex size-[58px] items-center justify-center rounded-full border-2 border-yellow-deep bg-yellow"
           >
