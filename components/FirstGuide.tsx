@@ -35,7 +35,10 @@ const SETTLE_MS = 1500;
 const PAD = 6;
 /** 아래 탭처럼 아이콘과 글자만 감싸 밝게 남길 때(data-tour-part)의 여백 · 모서리 */
 const PART_PAD = 8;
-const PART_RADIUS = 14;
+const PART_RADIUS = 16;
+/** 아래 탭 강조의 좌우 여백과 가장 작은 너비 (팀 시안: 탭 칸의 약 3/4 너비) */
+const PART_PAD_X = 20;
+const PART_MIN_WIDTH = 96;
 /** 밝게 남긴 곳의 얇은 흰 선 · 은은한 바깥 빛 · 나머지를 덮는 반투명 검정 (깜빡이지 않는다) */
 const SPOT_SHADOW = "0 0 0 1.5px rgb(255 255 255 / 0.95), 0 0 14px 4px rgb(255 255 255 / 0.4), 0 0 0 200vmax rgb(0 0 0 / 0.55)";
 const TAIL = 14;
@@ -58,7 +61,11 @@ function spotOf(el: HTMLElement): Box {
     const top = Math.min(...parts.map((r) => r.top));
     const right = Math.max(...parts.map((r) => r.right));
     const bottom = Math.max(...parts.map((r) => r.bottom));
-    return { left, top, width: right - left, height: bottom - top, radius: PART_RADIUS, pad: PART_PAD };
+    // 위아래는 아이콘 · 글자에서 8px. 좌우는 더 넉넉하게, 탭마다 비슷한 너비로 (탭 칸을 넘지 않게)
+    const full = Math.min(Math.max(right - left + PART_PAD_X * 2, PART_MIN_WIDTH), el.getBoundingClientRect().width - 8);
+    const width = Math.max(full - PART_PAD * 2, right - left);
+    const center = (left + right) / 2;
+    return { left: center - width / 2, top, width, height: bottom - top, radius: PART_RADIUS, pad: PART_PAD };
   }
   const r = el.getBoundingClientRect();
   const radius = Math.min((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + PAD, (r.height + PAD * 2) / 2);
