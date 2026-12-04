@@ -172,11 +172,24 @@ describe("안내 기록 (T-TOUR-05)", () => {
     expect(isFinished(r, GUIDES.basic)).toBe(true);
   });
 
-  it("예전 기록(ok-tour-done · ok-owner-tour-done)은 기본 안내 · 내 가게 체험을 끝낸 것으로 옮긴다", () => {
+  it("예전 기록(ok-tour-done · ok-owner-tour-done)은 버전 1 안내를 끝낸 것으로 옮긴다", () => {
     const r = readRecords(null, { basic: true, owner: true });
-    expect(isFinished(r, GUIDES.basic)).toBe(true);
-    expect(isFinished(r, GUIDES.store)).toBe(true);
-    expect(isFinished(r, GUIDES.calendar)).toBe(false);
+    expect(isFinished(r, { id: "basic", version: 1 })).toBe(true);
+    expect(isFinished(r, { id: "store", version: 1 })).toBe(true);
+    expect(isFinished(r, { id: "calendar", version: 1 })).toBe(false);
+  });
+
+  it("버전 2: 이미 본 기기(버전 1 기록 · 예전 기록)에도 모든 안내를 한 번씩 다시 띄운다", () => {
+    const at1 = "2026-12-04T09:00:00.000Z";
+    let old = {};
+    for (const id of ["basic", "story", "store", "calendar"] as const) old = withRecord(old, { id, version: 1 }, "done", GUIDES[id].steps[0].id, at1);
+    for (const g of Object.values(GUIDES)) {
+      expect(g.version).toBe(2);
+      expect(isFinished(readRecords(JSON.stringify(old), { basic: true, owner: true }), g)).toBe(false);
+    }
+    expect(isFinished(readRecords(null, { basic: true, owner: true }), GUIDES.basic)).toBe(false);
+    // 다시 한 번 보고 나면(완료 · 건너뜀) 또 뜨지 않는다
+    expect(isFinished(withRecord(old, GUIDES.basic, "skipped", "search", at), GUIDES.basic)).toBe(true);
   });
 
   it("저장한 글을 되읽는다. 깨진 글은 빈 기록으로 본다", () => {

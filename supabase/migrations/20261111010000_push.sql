@@ -95,7 +95,7 @@ create trigger push_outbox_kick after insert on push_outbox for each statement e
 -- 앱 서버가 보낼 것을 가져간다 (가져가면 보낸 것으로 표시, 하루 지난 것은 버린다)
 create function claim_push_batch(p_secret text, p_limit int default 200)
 returns table (endpoint text, p256dh text, auth text, title text, body text, url text, tag text)
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
   v_secret text := _okc_vault('push_dispatch_secret');

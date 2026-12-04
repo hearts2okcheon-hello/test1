@@ -211,10 +211,11 @@ const CALENDAR_STEPS: readonly TourStep[] = [
 ];
 
 export const GUIDES: Record<GuideId, Guide> = {
-  basic: { id: "basic", version: 1, steps: BASIC_STEPS, finish: "완료", practice: false },
-  story: { id: "story", version: 1, steps: STORY_STEPS, finish: "완료", practice: true, doneMessage: "게시 연습을 마쳤어요." },
-  store: { id: "store", version: 1, steps: STORE_STEPS, finish: "완료", practice: true, doneMessage: "외출 알리기 연습을 마쳤어요." },
-  calendar: { id: "calendar", version: 1, steps: CALENDAR_STEPS, finish: "완료", practice: true, doneMessage: "등록 연습을 마쳤어요." },
+  // 버전 2 (2026-12-04): 강조 모양을 바꾼 뒤, 이미 본 기기에도 모든 안내를 한 번씩 다시 띄운다
+  basic: { id: "basic", version: 2, steps: BASIC_STEPS, finish: "완료", practice: false },
+  story: { id: "story", version: 2, steps: STORY_STEPS, finish: "완료", practice: true, doneMessage: "게시 연습을 마쳤어요." },
+  store: { id: "store", version: 2, steps: STORE_STEPS, finish: "완료", practice: true, doneMessage: "외출 알리기 연습을 마쳤어요." },
+  calendar: { id: "calendar", version: 2, steps: CALENDAR_STEPS, finish: "완료", practice: true, doneMessage: "등록 연습을 마쳤어요." },
 };
 
 /** 이 기기에서 보여 줄 기본 안내. 홈 화면 앱이면 앱 설치를, 로그인했으면 카카오 로그인 안내를 뺀다 */
@@ -256,14 +257,17 @@ export type GuideStatus = "in_progress" | "done" | "skipped";
 export type GuideRecord = { version: number; status: GuideStatus; step: StepId; at: string };
 export type GuideRecords = Partial<Record<GuideId, GuideRecord>>;
 
-/** 기기에 적어 둔 기록을 읽는다. 깨졌으면 빈 기록. 예전 열쇠가 있으면 그 안내를 끝낸 것으로 옮긴다 */
+/**
+ * 기기에 적어 둔 기록을 읽는다. 깨졌으면 빈 기록. 예전 열쇠가 있으면 그 안내를 끝낸 것으로 옮긴다.
+ * 예전 열쇠는 첫 버전(1)의 안내를 본 것이라 버전 1로 적는다 (버전이 올라가면 그 기기에도 다시 뜬다)
+ */
 export function readRecords(raw: string | null, legacy: { basic: boolean; owner: boolean }): GuideRecords {
   let records: GuideRecords = {};
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : {};
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) records = parsed as GuideRecords;
   } catch {}
-  const migrate = (g: Guide, step: StepId) => (records[g.id] ? records : withRecord(records, g, "done", step, "legacy"));
+  const migrate = (g: Guide, step: StepId) => (records[g.id] ? records : withRecord(records, { id: g.id, version: 1 }, "done", step, "legacy"));
   if (legacy.basic) records = migrate(GUIDES.basic, "my");
   if (legacy.owner) records = migrate(GUIDES.store, "send");
   return records;
