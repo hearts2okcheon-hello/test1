@@ -5,6 +5,7 @@ import { InstallButton } from "@/components/InstallButton";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { PageView } from "@/components/PageView";
 import { StoreArticlesProvider } from "@/components/StoreArticles";
+import { UsertestNotice } from "@/components/UsertestNotice";
 import { createClient } from "@/lib/supabase/server";
 import type { FeedItem, StoreArticle, StoreSign } from "@/lib/types";
 import { HomeSearch } from "./HomeSearch";
@@ -36,6 +37,9 @@ export default async function HomePage() {
           </div>
           <InstallButton />
         </header>
+
+        {/* 사용자 테스트 사이트에서만 보이는 한 줄 (ADR-046). 운영 사이트에서는 아무것도 없다 */}
+        <UsertestNotice />
 
         {/* 옥천신문이 기사를 붙인 가게는 가게 칸에서 기사를 펼쳐 볼 수 있다 (ADR-020) */}
         <StoreArticlesProvider articles={(articlesRes.data ?? []) as StoreArticle[]}>

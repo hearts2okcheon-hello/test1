@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/ut/[slug]/route";
 import { activeBanners, BANNERS } from "@/lib/banners";
-import { OKINEWS_SUBSCRIBE_URL, USERTEST_PAGES, usertestBanners, usertestOrigin, usertestPageHtml } from "@/lib/usertest";
+import { OKINEWS_SUBSCRIBE_URL, USERTEST_NOTICE, USERTEST_PAGES, usertestBanners, usertestNotice, usertestOrigin, usertestPageHtml } from "@/lib/usertest";
 
 const TEST_SITE = "https://oksori-test.vercel.app";
 /** 줄바꿈 없는 빈칸. 날짜 · 시각처럼 갈라지면 안 되는 말 사이에 들어 있다 */
@@ -185,5 +185,26 @@ describe("/ut/[slug]: 테스트 사이트에서만 열린다 (ADR-046)", () => {
   it("테스트 사이트에서도 모르는 주소는 404", async () => {
     vi.stubEnv("NEXT_PUBLIC_USERTEST_ORIGIN", TEST_SITE);
     expect((await open("nope")).status).toBe(404);
+  });
+});
+
+// T-UT-05
+describe("테스트 사이트의 한 줄 안내 (ADR-046)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("명세 §2 의 예문 그대로다", () => {
+    expect(USERTEST_NOTICE).toBe("사용자 테스트 환경입니다. 가게와 주민 게시글, 프로그램·행사는 가상이며 옥천신문 기사는 실제 콘텐츠입니다.");
+  });
+
+  it("운영 사이트(설정 없음)에서는 안내가 없다", () => {
+    expect(usertestNotice(null)).toBeNull();
+    vi.stubEnv("NEXT_PUBLIC_USERTEST_ORIGIN", "");
+    expect(usertestNotice()).toBeNull();
+  });
+
+  it("테스트 사이트에서는 안내 문구를 돌려준다", () => {
+    expect(usertestNotice(TEST_SITE)).toBe(USERTEST_NOTICE);
+    vi.stubEnv("NEXT_PUBLIC_USERTEST_ORIGIN", TEST_SITE);
+    expect(usertestNotice()).toBe(USERTEST_NOTICE);
   });
 });

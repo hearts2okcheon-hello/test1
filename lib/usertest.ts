@@ -1,7 +1,9 @@
-// 사용자 테스트 사이트에서만 쓰는 내용 (ADR-046): 소통광장 배너 세 장과, 배너가 가는 가상 프로그램 · 행사 안내 두 쪽.
+// 사용자 테스트 사이트에서만 쓰는 내용 (ADR-046): 소통광장 배너 세 장, 배너가 가는 가상 프로그램 · 행사 안내 두 쪽,
+//   홈 · 소통광장 머리 아래의 테스트 안내 한 줄.
 // 테스트 사이트(Vercel 프로젝트 oksori-test)에만 환경변수 NEXT_PUBLIC_USERTEST_ORIGIN 에 그 사이트 주소를 넣는다
 //   (예: https://oksori-test.vercel.app). 이 값이 없는 사이트(운영)에서는 이 파일의 내용이 어디에도 나오지 않는다.
-// 문구 · 날짜는 팀의 "옥소리 사용자 테스트 목데이터 구성 및 입력 명세" §10 그대로다. 프로그램 · 행사는 모두 가상이다.
+// 배너 · 안내 쪽의 문구 · 날짜는 팀의 "옥소리 사용자 테스트 목데이터 구성 및 입력 명세" §10, 한 줄 안내는 §2-2 그대로다.
+// 프로그램 · 행사는 모두 가상이다.
 import type { Banner } from "./banners";
 
 /** 사용자 테스트 사이트의 주소(origin). 설정이 없거나 주소가 아니면 null — 운영 사이트 */
@@ -14,6 +16,14 @@ export function usertestOrigin(raw: string | undefined = process.env.NEXT_PUBLIC
   } catch {
     return null;
   }
+}
+
+/** 테스트 사이트의 홈 · 소통광장 맨 위에 띄우는 한 줄 안내. 명세 §2-2 의 예문 그대로다 */
+export const USERTEST_NOTICE = "사용자 테스트 환경입니다. 가게와 주민 게시글, 프로그램·행사는 가상이며 옥천신문 기사는 실제 콘텐츠입니다.";
+
+/** 지금 사이트에 띄울 한 줄 안내. 운영 사이트(설정 없음)에서는 null — 아무것도 띄우지 않는다 */
+export function usertestNotice(origin: string | null = usertestOrigin()): string | null {
+  return origin ? USERTEST_NOTICE : null;
 }
 
 /** 옥천신문 구독 안내. 옥천신문 누리집 위 메뉴의 "구독"이 가는 곳이다 (2026-12-05 에 열리는 것을 확인) */

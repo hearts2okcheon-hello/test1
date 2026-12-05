@@ -2,6 +2,7 @@ import { BannerCarousel } from "@/components/BannerCarousel";
 import { BottomNav } from "@/components/BottomNav";
 import { Osori } from "@/components/Osori";
 import { PageView } from "@/components/PageView";
+import { UsertestNotice } from "@/components/UsertestNotice";
 import { WriteFab } from "@/components/WriteFab";
 import { NEWS_DAYS, getRecentNews } from "@/lib/okinews";
 import { plazaTab, type PlazaPost } from "@/lib/plaza";
@@ -41,6 +42,9 @@ export default async function PlazaPage({ searchParams }: { searchParams: Promis
             <p className="text-[13px] text-muted">옥천신문 기사와 가게 소식을 보고, 동네 이야기를 나눠요</p>
           </div>
         </header>
+
+        {/* 사용자 테스트 사이트에서만 보이는 한 줄 (ADR-046). 운영 사이트에서는 아무것도 없다 */}
+        <UsertestNotice />
 
         <BannerCarousel />
 
