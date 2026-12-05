@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BANNERS, type Banner } from "@/lib/banners";
+import { activeBanners, type Banner } from "@/lib/banners";
 import { Carousel } from "./Carousel";
 import { Osori } from "./Osori";
 
@@ -11,8 +11,9 @@ const TONE: Record<Banner["tone"], string> = { sage: "bg-sage-soft", yellow: "bg
  * 화면 위쪽에서 넉넉한 자리를 차지하게 가로 2 : 세로 1 로 크게 둔다 (전에는 높이 104px 로 묶여 있었다).
  * 바깥 테두리는 없고, 한 장 전체를 한 가지 바탕색으로 빈틈없이 채운다.
  * 넓은 화면에서는 가로를 640px 까지만 써서 비율이 그대로이고 그림 배너가 잘리지 않는다. 배너 내용은 lib/banners.ts
+ * (사용자 테스트 사이트에서만 테스트용 세 장으로 바뀐다 — ADR-046)
  */
-export function BannerCarousel({ banners = BANNERS }: { banners?: Banner[] }) {
+export function BannerCarousel({ banners = activeBanners() }: { banners?: Banner[] }) {
   if (banners.length === 0) return null;
   return (
     <Carousel label="광고와 안내" className="mx-auto w-full max-w-[640px]">

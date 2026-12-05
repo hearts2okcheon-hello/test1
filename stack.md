@@ -29,7 +29,7 @@
 |---|---|
 | 호스팅 | Vercel (main → 프로덕션, PR → 프리뷰) |
 | 서버 위치 | 서울(`icn1`) — `vercel.json`의 `regions`. DB(Supabase, 서울 `ap-northeast-2`)와 같은 곳에 둔다 (ADR-032) |
-| 환경변수 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (클라이언트) · `SUPABASE_SERVICE_ROLE_KEY` (서버 전용, seed·관리 스크립트에서만) |
+| 환경변수 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (클라이언트) · `SUPABASE_SERVICE_ROLE_KEY` (서버 전용, seed·관리 스크립트에서만) · `NEXT_PUBLIC_USERTEST_ORIGIN` (사용자 테스트 사이트 `oksori-test` 에만 넣는다. 그 사이트의 주소. 있으면 소통광장 배너가 테스트용 세 장으로 바뀌고 `/ut` 가상 안내가 열린다 — ADR-046) |
 
 ## 테스트
 
