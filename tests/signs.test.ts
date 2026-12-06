@@ -1,5 +1,9 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  CHECKING_CHIP,
+  MOODS,
   clockWithRo,
   NOTICE_KINDS,
   QUICK_KINDS,
@@ -17,6 +21,8 @@ import {
   signChip,
   signStyle,
   signTitle,
+  sourceNote,
+  statusHeadline,
   timeOptions,
 } from "@/lib/signs";
 import type { ScheduleStatus, SignKind } from "@/lib/types";
@@ -152,6 +158,44 @@ describe("제보", () => {
     expect(REPORT_KINDS.map((k) => REPORT_STYLES[k].label)).toEqual(["문 닫혀 있었어요", "열려 있었어요", "재료 다 떨어졌대요", "줄이 길어요"]);
     expect(REPORT_STYLES.seen_long_line.question).toBeNull();
     expect(REPORT_STYLES.seen_closed.question).toBe("오늘 가게 문 닫았나요?");
+  });
+});
+
+// 가게 화면 홈 탭 맨 위의 소식 머리말 (ADR-047)
+describe("가게 화면의 소식 머리말 (T-HEAD-01~02)", () => {
+  const head = (sign: SignKind, at_time: string | null = null, report_kind: (typeof REPORT_KINDS)[number] | null = null) => statusHeadline({ sign, at_time, report_kind });
+
+  it("확인 전 제보는 \"…다는 제보가 있어요\"라고만 말한다: 확정처럼 보이면 안 된다 (T-HEAD-01)", () => {
+    expect(head("checking", null, "seen_closed")).toBe("문이 닫혀 있다는 제보가 있어요");
+    expect(head("checking", null, "seen_open")).toBe("문이 열려 있다는 제보가 있어요");
+    expect(head("checking", null, "seen_sold_out")).toBe("재료가 다 떨어졌다는 제보가 있어요");
+    for (const k of REPORT_KINDS) expect(REPORT_STYLES[k].headline.endsWith("제보가 있어요")).toBe(true);
+    // 머리말 옆 칩은 "확인 중"이 아니라 누가 아직 확인하지 않았는지를 말한다
+    expect(CHECKING_CHIP).toBe("사장님 확인 전");
+    // 어떤 제보인지 모르면 확인 중이라고만 말한다
+    expect(head("checking")).toBe("사장님께 확인 중이에요");
+  });
+
+  it("사장님 · 옥천신문이 알린 팻말은 큰 문구 그대로, 오늘 소식이 없으면 머리말이 없다 (T-HEAD-02)", () => {
+    expect(head("open")).toBe("오늘도 열었어요");
+    expect(head("early_close", "17:20:00")).toBe("오후 5시 20분에 닫아요");
+    expect(head("closed_today")).toBe("오늘은 쉬어요");
+    expect(head("temp_closed")).toBe("임시휴무 중이에요");
+    // 영업시간으로 계산한 상태는 큰 머리말로 말하지 않는다 (ADR-007). 칩 + "등록한 영업시간 기준"으로만 보여 준다
+    expect(head("none")).toBeNull();
+  });
+
+  it("머리말 아래에는 시각 뒤에 누가 알렸는지 적는다 (T-HEAD-02)", () => {
+    expect(sourceNote("owner")).toBe("사장님 알림");
+    expect(sourceNote("okcheon")).toBe("옥천신문 확인");
+    expect(sourceNote("neighbor")).toBe("이웃 제보");
+  });
+});
+
+describe("오소리 표정 그림 (T-OSORI-01)", () => {
+  it("표정마다 그림 파일이 있고, 이웃 제보 줄에 쓰는 흐린 눈이 있다", () => {
+    for (const m of MOODS) expect({ mood: m, file: existsSync(join(process.cwd(), "public", "osori", `${m}.webp`)) }).toEqual({ mood: m, file: true });
+    expect(MOODS).toContain("squint");
   });
 });
 

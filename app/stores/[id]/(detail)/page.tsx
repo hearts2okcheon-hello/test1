@@ -25,7 +25,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * 가게 화면 (ADR-025, ADR-036). 맨 위에 사진(옆으로 넘겨 봄), 그 아래 세 탭:
- *   홈   운영 날짜 & 영업시간(오늘 상태 한 줄 포함) → 최신 공지 하나(있을 때만) → 위치 & 바로 연결 → 오늘 이웃들의 제보
+ *   홈   오늘 소식 머리말(없으면 영업시간으로 계산한 상태) → 오늘 영업 예정 → 최신 공지 하나(있을 때만) → 위치 & 바로 연결 → 오늘 이웃들의 제보 (ADR-047)
  *   정보 소개글(있을 때만) → 대표 메뉴 & 가격 → 전화번호 → 옥천신문 기사
  *   공지 이 가게가 지금까지 올린 공지 (한 카드 안의 목록)
  * 아래에는 어느 탭에서나 "지나가다 봤어요, 알려주기"가 붙어 있다.
@@ -93,12 +93,11 @@ export default async function StorePage({
           noticeCount={notices.length}
           home={
             <>
-              {/* 운영 날짜 & 영업시간. 맨 위 줄이 오늘의 상태다 (큰 팻말 대신) */}
-              <section aria-labelledby="hours-title" className="flex flex-col gap-2.5 rounded-[22px] border-2 border-line bg-card px-4 py-4">
-                <h2 id="hours-title" className="font-display text-[19px] font-normal">운영 날짜 & 영업시간</h2>
-                <StoreStatus store={store} />
-                <HoursPanel hours={store.regular_hours} closures={closures} plans={plans} />
-              </section>
+              {/* 오늘 소식 머리말: 오늘 알린 팻말을 큰 한 줄로, 없으면 영업시간으로 계산한 상태를 칩으로 (큰 팻말 대신) */}
+              <StoreStatus store={store} />
+
+              {/* 오늘 영업 예정: 캘린더 일정과 오늘 알린 팻말을 적용한 오늘의 시간 · 평소 시간 · 요일별 영업시간 */}
+              <HoursPanel hours={store.regular_hours} closures={closures} plans={plans} notice={{ sign: store.sign, at_time: store.at_time, source: store.source }} />
 
               {/* 가장 새 공지 하나 (있을 때만). 나머지는 공지 탭에서 본다 */}
               {notices[0] && (

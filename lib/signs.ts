@@ -4,9 +4,9 @@
 import { CATEGORIES } from "./categories";
 import type { FeedItem, NoticeKind, PhotoCategory, ReportKind, ScheduleStatus, SignKind, Source, StoreSign } from "./types";
 
-export type Mood =
-  | "basic" | "happy" | "curious" | "surprise" | "proud" | "smile" | "move"
-  | "rest" | "talk" | "together" | "think" | "find" | "work";
+/** 오소리 표정. 이름마다 `public/osori/<이름>.webp` 그림이 있다 (design-system.md §7) */
+export const MOODS = ["basic", "happy", "curious", "surprise", "proud", "smile", "move", "rest", "talk", "together", "think", "find", "work", "squint"] as const;
+export type Mood = (typeof MOODS)[number];
 
 export type SignStyle = {
   chip: string;
@@ -129,6 +129,8 @@ export const SOURCE_STYLES: Record<Source, { label: string; fg: string; bg: stri
 
 export type ReportStyle = {
   label: string;
+  /** 가게 화면 머리말: 확인 전 제보는 "…다는 제보가 있어요"라고만 말한다 (ADR-047) */
+  headline: string;
   color: string;
   /** 사장님에게 묻는 질문. 없으면 확인 질문을 만들지 않는다 */
   question: string | null;
@@ -137,10 +139,10 @@ export type ReportStyle = {
 };
 
 export const REPORT_STYLES: Record<ReportKind, ReportStyle> = {
-  seen_closed: { label: "문 닫혀 있었어요", color: "#D9706F", question: "오늘 가게 문 닫았나요?", yes: "네, 오늘 쉬어요", no: "아니요, 열었어요" },
-  seen_open: { label: "열려 있었어요", color: "#7E9F72", question: "지금 가게 열려 있나요?", yes: "네, 열었어요", no: "아니요, 쉬어요" },
-  seen_sold_out: { label: "재료 다 떨어졌대요", color: "#E59A55", question: "재료가 다 떨어졌나요?", yes: "네, 다 팔렸어요", no: "아니요, 있어요" },
-  seen_long_line: { label: "줄이 길어요", color: "#D9A132", question: null, yes: "", no: "" },
+  seen_closed: { label: "문 닫혀 있었어요", headline: "문이 닫혀 있다는 제보가 있어요", color: "#D9706F", question: "오늘 가게 문 닫았나요?", yes: "네, 오늘 쉬어요", no: "아니요, 열었어요" },
+  seen_open: { label: "열려 있었어요", headline: "문이 열려 있다는 제보가 있어요", color: "#7E9F72", question: "지금 가게 열려 있나요?", yes: "네, 열었어요", no: "아니요, 쉬어요" },
+  seen_sold_out: { label: "재료 다 떨어졌대요", headline: "재료가 다 떨어졌다는 제보가 있어요", color: "#E59A55", question: "재료가 다 떨어졌나요?", yes: "네, 다 팔렸어요", no: "아니요, 있어요" },
+  seen_long_line: { label: "줄이 길어요", headline: "줄이 길다는 제보가 있어요", color: "#D9A132", question: null, yes: "", no: "" },
 };
 
 export const REPORT_KINDS: ReportKind[] = ["seen_closed", "seen_open", "seen_sold_out", "seen_long_line"];
@@ -175,6 +177,26 @@ export function signTitle(sign: SignKind, atTime: string | null): string {
   if (sign === "out") return `${formatClock(atTime)}에 돌아와요`;
   if (sign === "break") return `${formatClock(atTime)}까지 쉬어요`;
   return base;
+}
+
+/** 가게 화면 머리말에서 확인 전 제보 옆에 붙이는 칩. 누가 아직 확인하지 않았는지를 말한다 (ADR-047) */
+export const CHECKING_CHIP = "사장님 확인 전";
+
+/**
+ * 가게 화면 홈 탭 맨 위의 소식 머리말 (ADR-047). 오늘 알린 팻말이 있을 때만 있다.
+ * 확인 전 제보는 누가 무엇을 봤다고 했는지만 말하고, 사장님 · 옥천신문이 알린 것은 큰 팻말 문구를 쓴다.
+ * 오늘 알린 것이 없으면 null: 영업시간으로 계산한 상태는 큰 문구로 말하지 않고 칩 + "등록한 영업시간 기준"으로만 보여 준다 (ADR-007)
+ */
+export function statusHeadline(store: Pick<StoreSign, "sign" | "at_time" | "report_kind">): string | null {
+  if (store.sign === "none") return null;
+  if (store.sign === "checking") return store.report_kind ? (REPORT_STYLES[store.report_kind]?.headline ?? SIGN_STYLES.checking.title) : SIGN_STYLES.checking.title;
+  return signTitle(store.sign, store.at_time);
+}
+
+/** 가게 화면 머리말에서 시각 뒤에 적는 출처: "사장님 알림" · "옥천신문 확인" · "이웃 제보". 모르는 값이 와도 깨지지 않게 받는다 */
+export function sourceNote(source: Source): string {
+  const label = (SOURCE_STYLES[source] ?? SOURCE_STYLES.neighbor).label;
+  return source === "owner" ? `${label} 알림` : label;
 }
 
 /** 칩 문구 (목록용, 짧게) */

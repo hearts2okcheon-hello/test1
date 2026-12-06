@@ -298,11 +298,17 @@ function DetailSkeleton({ view }: { view: ViewOf<"detail"> }) {
           </div>
           {/* 탭 줄: 홈 · 정보 · 공지 (받아 오는 동안에는 홈 탭의 모양을 보여 준다) */}
           <Bone className="h-[60px] rounded-[20px]" />
-          {/* 운영 날짜 & 영업시간: 제목 · 오늘 상태 · 오늘 시간 */}
-          <div className={`flex flex-col gap-2.5 px-4 py-4 ${CARD}`}>
-            <Line line="h-[28.5px]" className="h-[18px] w-44" />
-            <Line line="h-[30.5px]" className="h-7 w-28 rounded-[9px]" />
-            <Bone className="h-14 rounded-2xl" />
+          {/* 오늘 소식 머리말 자리: 상태 한 줄 */}
+          <Line line="h-[30.5px]" className="mx-1 h-7 w-44 rounded-[9px]" />
+          {/* 오늘 영업 예정: 제목 · 큰 시간 · 요일별 영업시간 보기 */}
+          <div className={`flex flex-col ${CARD}`}>
+            <div className="flex flex-col gap-2 px-4 pt-4 pb-3.5">
+              <Line line="h-[28.5px]" className="h-[18px] w-32" />
+              <Line line="h-[37px]" className="h-7 w-48" />
+            </div>
+            <div className="flex h-12 items-center border-t-2 border-line px-4">
+              <Bone className="h-4 w-36" />
+            </div>
           </div>
           {/* 위치 & 바로 연결: 제목 · 지도 · 주소 · 전화하기 */}
           <div className={`flex flex-col gap-2.5 px-4 py-4 ${CARD}`}>
@@ -316,7 +322,7 @@ function DetailSkeleton({ view }: { view: ViewOf<"detail"> }) {
           {/* 오늘 이웃들의 제보 */}
           <div className="flex flex-col gap-2.5">
             <Line line="h-[28.5px]" className="h-[18px] w-36" />
-            <Bone className="h-[64px] rounded-[18px]" />
+            <Bone className="h-[80px] rounded-[20px]" />
           </div>
           {/* 아래에 붙어 있는 "알려주기" 버튼 자리 */}
           <div className="sticky bottom-0 z-20 -mx-5 mt-auto bg-paper px-5 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))]">
