@@ -2,7 +2,7 @@
 // 상태를 "계산"하지 않는다. 계산은 DB(get_store_signs)에서만 한다. (ADR-001)
 
 import { CATEGORIES } from "./categories";
-import type { FeedItem, NoticeKind, PhotoCategory, ReportKind, ScheduleStatus, SignKind, Source, StoreSign } from "./types";
+import type { FeedItem, NoticeKind, PhotoCategory, ReportKind, ScheduleStatus, SignKind, Source, StoreReport, StoreSign } from "./types";
 
 /** 오소리 표정. 이름마다 `public/osori/<이름>.webp` 그림이 있다 (design-system.md §7) */
 export const MOODS = ["basic", "happy", "curious", "surprise", "proud", "smile", "move", "rest", "talk", "together", "think", "find", "work", "squint"] as const;
@@ -181,6 +181,56 @@ export function signTitle(sign: SignKind, atTime: string | null): string {
 
 /** 가게 화면 머리말에서 확인 전 제보 옆에 붙이는 칩. 누가 아직 확인하지 않았는지를 말한다 (ADR-047) */
 export const CHECKING_CHIP = "사장님 확인 전";
+
+/**
+ * 가게 화면 머리말의 주의 색 칩에 쓰는 글자색 (ADR-048 보충).
+ * 주의 색 글자(#8A4A0B)는 테두리 · 동그라미와 함께 있는 팻말 도장에서는 주황 묶음으로 읽히지만, 글자만 놓이는 칩에서는 갈색으로 보인다.
+ * 이 색은 시안의 주황과 같은 색조(22°)에서, 주의 색 바탕 위 4.5:1 을 지키는 가장 밝은 값이다.
+ * 더 밝히면 작은 굵은 글자가 흐려지고, 색조를 더 붉게 하면 휴무의 빨강처럼, 더 누렇게 하면 다시 갈색처럼 보인다
+ */
+const WARN_CHIP_FG = "#BA4400";
+
+/**
+ * 가게 화면 머리말 칩의 색 (ADR-048 보충). 그 팻말의 바탕 · 글자색 그대로인데, 주의 색 팻말만 글자가 주황이다:
+ * 사장님이 알린 일찍 · 늦게 열어요, 잠깐 쉬어요, 재료 소진, 일찍 닫아요, 외출 중과 확인 전 제보("사장님 확인 전").
+ * 테두리와 동그라미가 있는 팻말 도장(가게 칸 · SignChip)은 이 색을 쓰지 않는다
+ */
+export function headChipStyle(sign: SignKind): { bg: string; fg: string } {
+  const s = signStyle(sign);
+  const warn = s.bg === TONE_WARN.bg && s.fg === TONE_WARN.fg;
+  return { bg: s.bg, fg: warn ? WARN_CHIP_FG : s.fg };
+}
+
+/** 확인 전 제보가 하나뿐일 때 칩 뒤에 적는 말 (ADR-048) */
+export const CHECKING_ADVICE = "방문 전 참고해 주세요";
+
+/**
+ * 가게 화면 머리말에서 "사장님 확인 전" 칩 뒤에 적는 말 (ADR-048).
+ * 같은 내용의 확인 전 제보가 여럿이면 몇 건인지("제보 6건"), 하나뿐이면 "방문 전 참고해 주세요"
+ */
+export function checkingNote(sameReports: number): string {
+  return sameReports > 1 ? `제보 ${sameReports}건` : CHECKING_ADVICE;
+}
+
+/**
+ * 머리말이 말하는 제보와 같은 내용이고 아직 확인을 기다리는 제보의 수 (ADR-048).
+ * 머리말 아래의 "제보 N건"은 "문이 닫혀 있다는 제보"가 몇 건인지로 읽힌다. 그래서 다른 내용의 제보, 이미 확인됐거나 시간이 지나 끝난 제보는 세지 않는다.
+ * 어떤 제보가 팻말이 되는지는 여기서 고르지 않는다: kind 는 DB current_sign 이 고른 값(report_kind)이다
+ */
+export function sameReportCount(reports: Pick<StoreReport, "kind" | "status">[], kind: ReportKind | null): number {
+  if (!kind) return 0;
+  return reports.filter((r) => r.kind === kind && r.status === "pending").length;
+}
+
+/** 가게 화면 "오늘 이웃들의 제보"에서 한 쪽에 보이는 제보 수 (ADR-048) */
+export const REPORTS_PER_PAGE = 3;
+
+/** 제보를 세 개씩 한 쪽으로 나눈다. 순서(새 제보부터)는 바꾸지 않는다 */
+export function reportPages<T>(reports: T[]): T[][] {
+  const pages: T[][] = [];
+  for (let i = 0; i < reports.length; i += REPORTS_PER_PAGE) pages.push(reports.slice(i, i + REPORTS_PER_PAGE));
+  return pages;
+}
 
 /**
  * 가게 화면 홈 탭 맨 위의 소식 머리말 (ADR-047). 오늘 알린 팻말이 있을 때만 있다.

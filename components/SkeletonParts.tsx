@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { createContext, useContext } from "react";
-import { categoryById } from "@/lib/categories";
+import { listView } from "@/lib/homeTabs";
 import { BottomNav } from "./BottomNav";
 import { StoreListHead } from "./StoreListHead";
 
@@ -14,15 +14,15 @@ import { StoreListHead } from "./StoreListHead";
 export const SkeletonTarget = createContext<{ pathname: string; search: string } | null>(null);
 
 /**
- * 가게 목록 뼈대의 머리. 제목과 고른 카테고리는 주소(?cat=)만 보면 알 수 있어서,
- * 목록을 받아 오기 전에도 실제 화면과 같은 머리를 그린다 (카테고리가 없으면 "전체 가게")
+ * 가게 목록 뼈대의 머리. 제목과 켜진 탭은 주소(?cat= · ?sub=)만 보면 알 수 있어서,
+ * 목록을 받아 오기 전에도 실제 화면과 같은 머리를 그린다 (고른 것이 없으면 "전체 가게")
  */
-export function SkeletonStoreListHead({ title }: { title: string }) {
+export function SkeletonStoreListHead() {
   const target = useContext(SkeletonTarget);
   const here = useSearchParams();
-  const cat = (target ? new URLSearchParams(target.search) : here).get("cat");
-  const category = categoryById(cat ?? undefined);
-  return <StoreListHead title={category?.name ?? title} current={category?.id ?? "all"} />;
+  const query = target ? new URLSearchParams(target.search) : here;
+  const view = listView(query.get("cat"), query.get("sub"));
+  return <StoreListHead title={view.title} current={view.tab} narrowed={view.category !== null} />;
 }
 
 /** 뼈대의 아래 탭 줄: 가는 화면의 탭이 켜져 있다 */

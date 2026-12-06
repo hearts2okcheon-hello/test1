@@ -23,7 +23,9 @@ type ViewSpec = {
 
 export const SKELETON_VIEWS = {
   // 목록형
-  stores: { variant: "list", path: "/stores", dir: "app/stores/(list)", title: "전체 가게", titleIn: "app/stores/(list)/page.tsx" },
+  // 가게 목록의 제목은 주소(?cat= · ?sub=)에 따라 달라서(전체 가게 · 식당 · 한식 …) 여기 적지 않는다.
+  // 뼈대도 실제 화면과 같은 함수(lib/homeTabs 의 listView)로 주소에서 읽는다 (components/SkeletonParts — ADR-049)
+  stores: { variant: "list", path: "/stores", dir: "app/stores/(list)" },
   favorites: { variant: "list", path: "/owner/favorites", dir: "app/owner/favorites", title: "즐겨찾는 가게", titleIn: "app/owner/favorites/page.tsx" },
   alerts: { variant: "list", path: "/alerts", dir: "app/alerts", title: "알림", titleIn: "app/alerts/page.tsx" },
   bookmarks: { variant: "list", path: "/owner/bookmarks", dir: "app/owner/bookmarks", title: "옥천신문 보관함", titleIn: "app/owner/bookmarks/page.tsx" },

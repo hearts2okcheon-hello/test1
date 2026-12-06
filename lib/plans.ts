@@ -275,6 +275,61 @@ export function todayHours(day: string, hours: RegularHours | null, closures: Te
   return build("hours", main, texts, hint, main.join() !== regularMain.join() ? regularLine : null);
 }
 
+const FROM_MONDAY: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+export type WeekRow = {
+  weekday: Weekday;
+  /** "월" */
+  label: string;
+  /** 평소 영업시간, 시간대마다 하나씩: ["11:00–14:00", "17:00–21:00"]. 쉬는 요일 · 등록하지 않은 요일은 비어 있다 */
+  ranges: string[];
+  /** 쉬는 요일 */
+  closed: boolean;
+  /** 오늘의 요일 */
+  today: boolean;
+};
+
+/**
+ * 가게 화면 "요일별 영업시간 보기"의 표 (ADR-048): 월요일부터 일요일까지의 평소 영업시간.
+ * 등록한 영업시간을 그대로 적을 뿐이다. 캘린더 일정 · 오늘 알린 것은 넣지 않는다 (오늘 것은 todayHours, 앞으로의 것은 weekChanges)
+ */
+export function weekHours(hours: RegularHours | null, today: string): WeekRow[] {
+  const now = weekdayOf(today);
+  return FROM_MONDAY.map((w) => {
+    const ranges = hours && w in hours ? (hours[w] ?? null) : undefined;
+    return {
+      weekday: w,
+      label: KO[w],
+      ranges: (ranges ?? []).map(rangeText),
+      closed: ranges === null || (ranges !== undefined && ranges.length === 0),
+      today: w === now,
+    };
+  });
+}
+
+/**
+ * 내일부터 1주일 뒤 같은 요일까지, 평소와 달라지는 날만 날짜순 (ADR-048).
+ * 임시휴무는 "휴무"(사유는 note), 캘린더 일정은 그 일정 문구. 평소 시간은 요일별 표에 있으므로 다시 적지 않는다.
+ * 평소 쉬는 요일에 넣은 일정은 적지 않는다 (그날은 어차피 쉰다)
+ */
+export function weekChanges(today: string, hours: RegularHours | null, closures: TempClosure[], plans: DayPlan[]): DayLine[] {
+  const out: DayLine[] = [];
+  for (const day of nextDays(today, 8).slice(1)) {
+    const label = dayLabel(day);
+    const closure = closureOn(closures, day);
+    if (closure) {
+      out.push({ day, label, text: "휴무", tone: "closed", note: closure.reason });
+      continue;
+    }
+    if (regularText(hours, day) === null) continue;
+    const mine = plans.filter((p) => p.day === day);
+    const text = mine.map(planText).filter(Boolean).join(" · ");
+    const note = mine.map((p) => p.note).filter(Boolean).join(" · ") || null;
+    if (text || note) out.push({ day, label, text, tone: "plan", note });
+  }
+  return out;
+}
+
 /** 오늘부터 n일 */
 export function nextDays(today: string, n: number): string[] {
   return Array.from({ length: n }, (_, i) => addDays(today, i));

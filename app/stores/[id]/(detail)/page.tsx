@@ -15,6 +15,7 @@ import { StoreTabLink, StoreTabs } from "@/components/StoreTabs";
 import { formatPhone, formatWon } from "@/lib/hours";
 import { storePoint } from "@/lib/near";
 import { postHref } from "@/lib/posts";
+import { sameReportCount } from "@/lib/signs";
 import { createClient } from "@/lib/supabase/server";
 import type { StoreArticle, StoreDetail, StoreNotice } from "@/lib/types";
 import { StoreReportBar, StoreReports } from "./StoreClient";
@@ -25,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * 가게 화면 (ADR-025, ADR-036). 맨 위에 사진(옆으로 넘겨 봄), 그 아래 세 탭:
- *   홈   오늘 소식 머리말(없으면 영업시간으로 계산한 상태) → 오늘 영업 예정 → 최신 공지 하나(있을 때만) → 위치 & 바로 연결 → 오늘 이웃들의 제보 (ADR-047)
+ *   홈   오늘 소식 머리말(없으면 영업시간으로 계산한 상태) → 오늘 영업 예정 → 최신 공지 하나(있을 때만) → 위치 & 바로 연결 → 오늘 이웃들의 제보(한 카드, 세 개씩 넘겨 봄) (ADR-047, ADR-048)
  *   정보 소개글(있을 때만) → 대표 메뉴 & 가격 → 전화번호 → 옥천신문 기사
  *   공지 이 가게가 지금까지 올린 공지 (한 카드 안의 목록)
  * 아래에는 어느 탭에서나 "지나가다 봤어요, 알려주기"가 붙어 있다.
@@ -94,7 +95,7 @@ export default async function StorePage({
           home={
             <>
               {/* 오늘 소식 머리말: 오늘 알린 팻말을 큰 한 줄로, 없으면 영업시간으로 계산한 상태를 칩으로 (큰 팻말 대신) */}
-              <StoreStatus store={store} />
+              <StoreStatus store={store} sameReports={sameReportCount(detail.reports, store.report_kind)} />
 
               {/* 오늘 영업 예정: 캘린더 일정과 오늘 알린 팻말을 적용한 오늘의 시간 · 평소 시간 · 요일별 영업시간 */}
               <HoursPanel hours={store.regular_hours} closures={closures} plans={plans} notice={{ sign: store.sign, at_time: store.at_time, source: store.source }} />

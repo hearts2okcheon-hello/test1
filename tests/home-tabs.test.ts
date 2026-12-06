@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEED_MORE_HREF, FEED_SHELF, HOME_TABS, LIST_TABS, feedInTab, feedShelf, neighborHomeTab, neighborListTab, sectionsInTab, storesInTab, tabDirection } from "@/lib/homeTabs";
+import { FEED_MORE_HREF, FEED_SHELF, HOME_TABS, feedInTab, feedShelf, listHref, listView, neighborHomeTab, sectionsInTab, storesInList, storesInTab, tabDirection } from "@/lib/homeTabs";
 import { innerPagerTakes, setInnerPager, shouldCommitSwipe } from "@/lib/swipe";
 import type { FeedItem, StoreSign } from "@/lib/types";
 
@@ -31,11 +31,67 @@ describe("홈 카테고리 탭 (T-HOME-01)", () => {
     expect(tabDirection("cafe", "all")).toBe(-1);
     expect(tabDirection("food", "food")).toBe(0);
   });
-  it("가게 목록 화면의 줄은 전체 다음에 카테고리를 하나씩, 맨 끝은 기타", () => {
-    expect(LIST_TABS.map((t) => t.name)).toEqual(["전체", "한식", "중식", "일식", "양식", "분식", "치킨·호프", "카페", "빵집", "다과", "미용", "생활용품", "패션", "의료·건강", "생활시설", "식료품", "기타"]);
-    expect(neighborListTab("all", 1)).toBe("korean");
-    expect(neighborListTab("chicken", 1)).toBe("cafe");
-    expect(neighborListTab("etc", 1)).toBeNull();
+});
+
+// 가게 목록 화면(/stores)의 분류 줄은 홈의 탭과 같다 (ADR-049): 전체 · 식당 · 카페·디저트 … 한식 · 중식처럼 잘게 나눈 줄을 따로 두지 않는다
+describe("가게 목록 화면의 분류 (T-LIST-03~04)", () => {
+  const ids = (list: { store_id: string }[]) => list.map((s) => s.store_id);
+
+  it("주소의 cat 은 홈의 탭과 같은 묶음이다 (T-LIST-03)", () => {
+    expect(listView(undefined)).toEqual({ tab: "all", category: null, title: "전체 가게" });
+    expect(listView("food")).toMatchObject({ tab: "food", category: null, title: "식당" });
+    expect(listView("cafe")).toMatchObject({ tab: "cafe", category: null, title: "카페·디저트" });
+    expect(listView("grocery")).toMatchObject({ tab: "grocery", category: null, title: "식료품" });
+    // 홈의 탭마다 하나씩 열린다
+    for (const t of HOME_TABS) expect(listView(t.id === "all" ? undefined : t.id).tab).toBe(t.id);
+    // 탭이 없는 기타, 모르는 값, 빈 값은 전체
+    expect(listView("etc")).toMatchObject({ tab: "all", title: "전체 가게" });
+    expect(listView("없는것").tab).toBe("all");
+    expect(listView("").tab).toBe("all");
+    expect(listView(null).tab).toBe("all");
+  });
+
+  it("묶음 안의 한 분류만 볼 때(홈의 \"한식 더 보기\")도 줄에서는 그 묶음이 켜진다 (T-LIST-03)", () => {
+    expect(listView("food", "korean")).toMatchObject({ tab: "food", title: "한식" });
+    expect(listView("food", "korean").category?.id).toBe("korean");
+    expect(listView("cafe", "bakery")).toMatchObject({ tab: "cafe", title: "빵집" });
+    expect(listView("cafe", "cafe")).toMatchObject({ tab: "cafe", title: "카페" });
+    // 그 묶음의 분류가 아니거나 모르는 값이면 묶음 전체
+    expect(listView("food", "bakery")).toMatchObject({ tab: "food", category: null, title: "식당" });
+    expect(listView("food", "없는것")).toMatchObject({ tab: "food", category: null, title: "식당" });
+    // 분류가 하나뿐인 묶음은 나눌 것이 없다
+    expect(listView("beauty", "beauty")).toMatchObject({ tab: "beauty", category: null, title: "미용" });
+    // 전체에서는 분류를 고르지 않는다
+    expect(listView(undefined, "korean")).toMatchObject({ tab: "all", category: null, title: "전체 가게" });
+  });
+
+  it("분류를 바로 적은 예전 주소(?cat=korean)도 그 묶음과 분류로 연다 (T-LIST-03)", () => {
+    expect(listView("korean")).toMatchObject({ tab: "food", title: "한식" });
+    expect(listView("korean").category?.id).toBe("korean");
+    expect(listView("dessert")).toMatchObject({ tab: "cafe", title: "다과" });
+    expect(listView("dessert").category?.id).toBe("dessert");
+  });
+
+  it("목록으로 가는 주소 (T-LIST-03)", () => {
+    expect(listHref("all")).toBe("/stores");
+    expect(listHref("food")).toBe("/stores?cat=food");
+    expect(listHref("food", "korean")).toBe("/stores?cat=food&sub=korean");
+    expect(listHref("all", "korean")).toBe("/stores");
+    // 만든 주소를 다시 읽으면 같은 화면이다
+    const q = new URLSearchParams(listHref("cafe", "bakery").split("?")[1]);
+    expect(listView(q.get("cat"), q.get("sub"))).toMatchObject({ tab: "cafe", title: "빵집" });
+  });
+
+  it("목록의 가게: 묶음이면 그 묶음 전부, 분류를 골랐으면 그 분류만, 전체는 기타까지 모두 (T-LIST-04)", () => {
+    expect(ids(storesInList(STORES, listView(undefined)))).toEqual(["붕어빵", "가든", "미용실", "빵굽는집", "반점", "꽃집"]);
+    expect(ids(storesInList(STORES, listView("food")))).toEqual(["가든", "반점"]);
+    expect(ids(storesInList(STORES, listView("food", "chinese")))).toEqual(["반점"]);
+    expect(ids(storesInList(STORES, listView("cafe")))).toEqual(["붕어빵", "빵굽는집"]);
+    expect(ids(storesInList(STORES, listView("cafe", "bakery")))).toEqual(["빵굽는집"]);
+    expect(ids(storesInList(STORES, listView("korean")))).toEqual(["가든"]);
+    expect(storesInList(STORES, listView("grocery"))).toEqual([]);
+    // 기타(꽃집)는 어느 묶음에도 없다
+    for (const t of HOME_TABS) if (t.id !== "all") expect(ids(storesInList(STORES, listView(t.id)))).not.toContain("꽃집");
   });
 });
 

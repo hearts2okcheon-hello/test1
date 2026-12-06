@@ -1,7 +1,7 @@
 // 홈의 카테고리 탭 (ADR-016, ADR-022): 맨 왼쪽이 전체, 그다음부터 업종 묶음(식당 · 카페·디저트 · 미용 · …).
-// 묶음 탭 안에서는 아래로 카테고리마다 나뉜다. 가게 목록 화면(/stores)의 줄은 전체 다음에 카테고리를 하나씩 둔다
+// 묶음 탭 안에서는 아래로 카테고리마다 나뉜다. 가게 목록 화면(/stores)의 분류 줄도 이 탭 그대로다 (ADR-049)
 
-import { CATEGORIES, CATEGORY_GROUPS, categoriesInGroup, categoryOf, groupOf, type Category, type CategoryId, type GroupId } from "./categories";
+import { CATEGORY_GROUPS, categoriesInGroup, categoryById, categoryOf, groupOf, type Category, type GroupId } from "./categories";
 import { firstPage } from "./posts";
 import { latestPerStore } from "./signs";
 import type { FeedItem, StoreSign } from "./types";
@@ -9,15 +9,8 @@ import type { FeedItem, StoreSign } from "./types";
 /** 홈 탭이 되는 묶음 (기타는 탭이 없다) */
 export type TabGroupId = Exclude<GroupId, "etc">;
 export type HomeTabId = "all" | TabGroupId;
-export type ListTabId = "all" | CategoryId;
 
 export const HOME_TABS: { id: HomeTabId; name: string }[] = [{ id: "all", name: "전체" }, ...CATEGORY_GROUPS.map((g) => ({ id: g.id, name: g.name }))];
-export const LIST_TABS: { id: ListTabId; name: string }[] = [{ id: "all", name: "전체" }, ...CATEGORIES.map((c) => ({ id: c.id, name: c.name }))];
-
-function neighbor<T extends string>(tabs: { id: T }[], id: T, dir: 1 | -1): T | null {
-  const i = tabs.findIndex((t) => t.id === id);
-  return i < 0 ? null : (tabs[i + dir]?.id ?? null);
-}
 
 export function homeTabName(id: HomeTabId): string {
   return HOME_TABS.find((t) => t.id === id)?.name ?? "전체";
@@ -25,12 +18,42 @@ export function homeTabName(id: HomeTabId): string {
 
 /** 옆 탭. dir 1 은 오른쪽(다음), -1 은 왼쪽(이전). 양 끝에서는 null */
 export function neighborHomeTab(id: HomeTabId, dir: 1 | -1): HomeTabId | null {
-  return neighbor(HOME_TABS, id, dir);
+  const i = HOME_TABS.findIndex((t) => t.id === id);
+  return i < 0 ? null : (HOME_TABS[i + dir]?.id ?? null);
 }
 
-/** 가게 목록 화면의 옆 카테고리 */
-export function neighborListTab(id: ListTabId, dir: 1 | -1): ListTabId | null {
-  return neighbor(LIST_TABS, id, dir);
+/**
+ * 가게 목록 화면(/stores)이 보여 줄 것 (ADR-049).
+ * tab 은 분류 줄에서 켜지는 탭(홈의 탭과 같다), category 는 그 묶음 안에서 한 분류만 볼 때의 그 분류, title 은 화면 제목
+ */
+export type ListView = { tab: HomeTabId; category: Category | null; title: string };
+
+/**
+ * 주소(?cat=&sub=)에서 가게 목록 화면을 정한다.
+ * cat 은 홈의 탭과 같은 묶음(food · cafe …)이고, sub 는 홈의 "한식 더 보기"처럼 그 묶음 안의 한 분류만 볼 때 붙는다.
+ * 분류를 바로 적은 예전 주소(?cat=korean)는 그 묶음과 분류로 연다. 탭이 없는 기타 · 모르는 값은 전체
+ */
+export function listView(cat: string | null | undefined, sub?: string | null): ListView {
+  const group = CATEGORY_GROUPS.find((g) => g.id === cat);
+  // 묶음 이름과 같은 분류 이름(cafe · beauty …)은 묶음으로 읽는다
+  const picked = categoryById((group ? sub : cat) ?? undefined);
+  const tab = group?.id ?? (picked && picked.group !== "etc" ? picked.group : null);
+  if (!tab) return { tab: "all", category: null, title: "전체 가게" };
+  // 그 묶음의 분류일 때만, 그리고 묶음에 분류가 둘 이상일 때만 한 분류로 좁힌다
+  const category = picked && picked.group === tab && categoriesInGroup(tab).length > 1 ? picked : null;
+  return { tab, category, title: category?.name ?? homeTabName(tab) };
+}
+
+/** 가게 목록 화면에 놓는 가게: 분류를 골랐으면 그 분류만, 아니면 그 탭의 가게 (전체는 기타까지 모두) */
+export function storesInList<T extends Pick<StoreSign, "category">>(stores: T[], view: Pick<ListView, "tab" | "category">): T[] {
+  const { category } = view;
+  return category ? stores.filter((s) => categoryOf(s.category) === category.id) : storesInTab(stores, view.tab);
+}
+
+/** 가게 목록 화면의 주소. sub 는 그 묶음 안의 한 분류만 볼 때 */
+export function listHref(tab: HomeTabId, sub?: string): string {
+  if (tab === "all") return "/stores";
+  return sub ? `/stores?cat=${tab}&sub=${sub}` : `/stores?cat=${tab}`;
 }
 
 /** from 에서 to 로 갈 때 새 화면이 들어오는 쪽. 오른쪽 탭이면 1, 왼쪽 탭이면 -1, 같은 탭이면 0 */

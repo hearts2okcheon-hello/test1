@@ -120,7 +120,8 @@ function ListSkeleton({ view }: { view: ViewOf<"list"> }) {
       <>
         <main aria-busy="true" className="ok-wide flex flex-1 flex-col gap-4 px-5 pt-5 pb-28">
           <Status />
-          <SkeletonStoreListHead title={title} />
+          {/* 제목과 켜진 탭은 주소에서 읽는다 (고른 것이 없으면 "전체 가게") */}
+          <SkeletonStoreListHead />
           <div className="flex flex-col gap-4">
             {/* 이 목록에서 가게 찾기 */}
             <div className="flex min-h-12 items-center gap-2.5 rounded-full border-2 border-line bg-card px-4">
@@ -306,7 +307,8 @@ function DetailSkeleton({ view }: { view: ViewOf<"detail"> }) {
               <Line line="h-[28.5px]" className="h-[18px] w-32" />
               <Line line="h-[37px]" className="h-7 w-48" />
             </div>
-            <div className="flex h-12 items-center border-t-2 border-line px-4">
+            <div aria-hidden className="mx-3 border-t border-line" />
+            <div className="flex h-12 items-center px-4">
               <Bone className="h-4 w-36" />
             </div>
           </div>
@@ -319,10 +321,10 @@ function DetailSkeleton({ view }: { view: ViewOf<"detail"> }) {
             </span>
             <Bone className="h-14 rounded-2xl" />
           </div>
-          {/* 오늘 이웃들의 제보 */}
+          {/* 오늘 이웃들의 제보: 제목 · 제보 한 줄이 든 카드 (ADR-048) */}
           <div className="flex flex-col gap-2.5">
             <Line line="h-[28.5px]" className="h-[18px] w-36" />
-            <Bone className="h-[80px] rounded-[20px]" />
+            <Bone className="h-[74px] rounded-[22px]" />
           </div>
           {/* 아래에 붙어 있는 "알려주기" 버튼 자리 */}
           <div className="sticky bottom-0 z-20 -mx-5 mt-auto bg-paper px-5 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))]">

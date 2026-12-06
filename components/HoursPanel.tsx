@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { seoulToday } from "@/lib/calendar";
-import { dayLine, nextDays, todayHours, weekdayName, type DayTone, type TodayChip, type TodayHours, type TodayNotice } from "@/lib/plans";
+import { todayHours, weekChanges, weekHours, weekdayName, type DayTone, type TodayChip, type TodayHours, type TodayNotice } from "@/lib/plans";
 import type { DayPlan, RegularHours, TempClosure } from "@/lib/types";
 
 const TONE_TEXT: Record<DayTone, string> = { closed: "font-bold text-red", plan: "font-bold text-blue", normal: "" };
@@ -19,7 +19,8 @@ const CHIP: Record<TodayChip["tone"], string> = { plan: "bg-blue-soft text-blue"
 
 /**
  * 오늘 영업 예정 (ADR-047): 캘린더 일정과 오늘 알린 팻말(notice)을 적용한 오늘의 시간을 크게 적고, 무엇이 달라졌는지는 칩으로, 평소 시간은 그 아래에 적는다.
- * "요일별 영업시간 보기"를 누르면 내일부터 1주일 뒤까지 편다. 한 달 일정은 가게 이름 옆 달력 버튼에서 본다.
+ * "요일별 영업시간 보기"를 누르면 월요일부터 일요일까지의 평소 영업시간을 두 줄 표로 편다(오늘 요일은 굵게).
+ * 내일부터 1주일 안에 임시휴무 · 캘린더 일정이 있으면 표 아래에 "1주일 안에 달라지는 날"로 적는다 (ADR-048). 한 달 일정은 가게 이름 옆 달력 버튼에서 본다.
  * 여기 시간은 "등록한 일정 · 오늘 알린 시간"일 뿐이다. 지금 영업 중인지는 위의 머리말 · 배지(DB 계산)가 말한다
  */
 export function HoursPanel({
@@ -38,8 +39,10 @@ export function HoursPanel({
   const today = seoulToday();
 
   const t = todayHours(today, hours, closures, plans, notice);
-  // 오늘 다음 날부터 1주일 뒤 같은 요일까지
-  const week = nextDays(today, 8).slice(1).map((d) => dayLine(d, hours, closures, plans));
+  // 월요일부터 일요일까지의 평소 영업시간, 그리고 내일부터 1주일 안에 달라지는 날
+  const week = weekHours(hours, today);
+  const hasWeek = week.some((d) => d.closed || d.ranges.length > 0);
+  const changes = weekChanges(today, hours, closures, plans);
 
   return (
     <section aria-labelledby="hours-title" className="flex flex-col rounded-[22px] border-2 border-line bg-card">
@@ -74,25 +77,65 @@ export function HoursPanel({
         )}
       </div>
 
+      {/* 구분선: 가는 선 한 줄, 카드 테두리에 닿지 않게 양옆을 조금 띄운다 */}
+      <div aria-hidden className="mx-3 border-t border-line" />
       <button
         type="button"
         aria-expanded={open}
         aria-controls="hours-more"
         onClick={() => setOpen((v) => !v)}
-        className={`flex min-h-12 items-center gap-2 border-t-2 border-line px-4 text-left text-base font-bold ${open ? "" : "rounded-b-[20px]"}`}
+        className={`flex min-h-12 items-center gap-2 px-4 text-left text-base font-bold ${open ? "" : "rounded-b-[20px]"}`}
       >
-        <span className="flex-1">{open ? "요일별 영업시간 접기" : "요일별 영업시간 보기"}</span>
+        {/* 펼쳐도 같은 말을 둔다: 열렸는지는 꺾쇠의 방향과 aria-expanded 가 말한다 */}
+        <span className="flex-1">요일별 영업시간 보기</span>
         <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}>
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
 
       {open && (
-        <ul id="hours-more" className="flex flex-col gap-1.5 px-4 pb-4">
-          {week.map((d) => (
-            <DayRow key={d.day} label={d.label} text={d.text} tone={d.tone} note={d.note} />
-          ))}
-        </ul>
+        <div id="hours-more" className="flex flex-col gap-3 px-4 pb-4">
+          {hasWeek ? (
+            // 두 줄 표: 왼쪽 줄에 월 · 화 · 수 · 목, 오른쪽 줄에 금 · 토 · 일 (위에서 아래로 채운다).
+            // 요일과 시간 사이는 좁은 휴대폰(320px)에서 굵은 오늘 줄까지 한 칸에 들어가도록 8px, 360px 부터 12px
+            <ul aria-label="요일별 평소 영업시간" className="grid grid-flow-col grid-cols-2 grid-rows-4 gap-x-2 gap-y-2">
+              {week.map((d) => (
+                <li key={d.weekday} aria-current={d.today ? "date" : undefined} className={`flex gap-2 text-base min-[360px]:gap-3 ${d.today ? "font-bold" : ""}`}>
+                  <span className="w-4 shrink-0 font-bold">
+                    {d.label}
+                    {d.today && <span className="sr-only"> (오늘)</span>}
+                  </span>
+                  <span className="flex min-w-0 flex-col tabular-nums">
+                    {d.closed ? (
+                      <span className="text-red">휴무</span>
+                    ) : d.ranges.length > 0 ? (
+                      d.ranges.map((r) => (
+                        <span key={r} className="whitespace-nowrap">
+                          {r}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="font-normal text-muted">정보 없음</span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[15px] text-muted">등록한 영업시간이 아직 없어요</p>
+          )}
+
+          {changes.length > 0 && (
+            <div className="-mx-1 flex flex-col gap-1.5 border-t border-line px-1 pt-3">
+              <h3 className="text-sm text-muted">1주일 안에 달라지는 날</h3>
+              <ul className="flex flex-col gap-1.5">
+                {changes.map((d) => (
+                  <DayRow key={d.day} label={d.label} text={d.text} tone={d.tone} note={d.note} />
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

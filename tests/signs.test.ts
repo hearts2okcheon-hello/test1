@@ -9,13 +9,18 @@ import {
   QUICK_KINDS,
   REPORT_KINDS,
   REPORT_STYLES,
+  REPORTS_PER_PAGE,
   SCHEDULE_STYLES,
   SIGN_STYLES,
   TIMED_KINDS,
   TIME_QUESTIONS,
   cardBasisLine,
   castLine,
+  checkingNote,
   formatClock,
+  headChipStyle,
+  reportPages,
+  sameReportCount,
   scheduleBasisLabel,
   scheduleStyle,
   signChip,
@@ -25,7 +30,7 @@ import {
   statusHeadline,
   timeOptions,
 } from "@/lib/signs";
-import type { ScheduleStatus, SignKind } from "@/lib/types";
+import type { ReportKind, ReportStatus, ScheduleStatus, SignKind } from "@/lib/types";
 
 describe("팻말 문구", () => {
   it("모든 상태에 칩·제목·색이 있다 (T-BADGE-04: 색 + 글자)", () => {
@@ -189,6 +194,109 @@ describe("가게 화면의 소식 머리말 (T-HEAD-01~02)", () => {
     expect(sourceNote("owner")).toBe("사장님 알림");
     expect(sourceNote("okcheon")).toBe("옥천신문 확인");
     expect(sourceNote("neighbor")).toBe("이웃 제보");
+  });
+});
+
+// 확인 전 제보의 머리말 아랫줄과, 한 카드에 세 개씩 넘겨 보는 제보 목록 (ADR-048)
+describe("확인 전 제보의 머리말 아랫줄과 제보 목록 (T-HEAD-03, T-REPLIST-01)", () => {
+  const report = (kind: ReportKind, status: ReportStatus = "pending") => ({ kind, status });
+
+  it("같은 내용의 확인 전 제보가 여럿이면 \"제보 N건\", 하나면 \"방문 전 참고해 주세요\" (T-HEAD-03)", () => {
+    expect(checkingNote(1)).toBe("방문 전 참고해 주세요");
+    expect(checkingNote(2)).toBe("제보 2건");
+    expect(checkingNote(6)).toBe("제보 6건");
+    // 세지 못한 때에도 건수를 지어내지 않는다
+    expect(checkingNote(0)).toBe("방문 전 참고해 주세요");
+  });
+
+  it("머리말의 건수는 머리말이 말하는 것과 같은 내용이고 아직 확인 전인 제보만 센다 (T-HEAD-03)", () => {
+    const reports = [
+      report("seen_closed"),
+      report("seen_closed"),
+      report("seen_open"),
+      report("seen_long_line"),
+      report("seen_closed", "expired"),
+      report("seen_closed", "confirmed"),
+      report("seen_closed", "rejected"),
+    ];
+    // "문이 닫혀 있다는 제보 … 제보 2건": 열려 있다는 제보 · 줄이 길다는 제보 · 끝난 제보는 세지 않는다
+    expect(sameReportCount(reports, "seen_closed")).toBe(2);
+    expect(sameReportCount(reports, "seen_open")).toBe(1);
+    expect(sameReportCount(reports, "seen_sold_out")).toBe(0);
+    expect(sameReportCount(reports, null)).toBe(0);
+    expect(sameReportCount([], "seen_closed")).toBe(0);
+  });
+
+  it("제보 목록은 세 개씩 한 쪽으로 나눈다: 새 제보부터인 순서는 그대로 (T-REPLIST-01)", () => {
+    expect(REPORTS_PER_PAGE).toBe(3);
+    expect(reportPages([])).toEqual([]);
+    expect(reportPages([1])).toEqual([[1]]);
+    expect(reportPages([1, 2, 3])).toEqual([[1, 2, 3]]);
+    expect(reportPages([1, 2, 3, 4])).toEqual([[1, 2, 3], [4]]);
+    expect(reportPages([1, 2, 3, 4, 5, 6])).toEqual([
+      [1, 2, 3],
+      [4, 5, 6],
+    ]);
+    expect(reportPages([1, 2, 3, 4, 5, 6, 7]).map((p) => p.length)).toEqual([3, 3, 1]);
+  });
+});
+
+// 가게 화면 머리말 칩의 색 (ADR-048 보충): 주의 색 팻말의 칩은 갈색이 아니라 주황으로 보이되, 작은 굵은 글자가 읽혀야 한다
+describe("가게 화면 머리말 칩의 색 (T-HEAD-04)", () => {
+  /** 주의 색을 쓰는 팻말: 사장님이 알린 여섯 가지와 확인 전 제보 */
+  const WARN_SIGNS: SignKind[] = ["early_open", "late_open", "break", "sold_out", "early_close", "out", "checking"];
+
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const luminance = (hex: string) => {
+    const [r, g, b] = rgb(hex).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  /** 색상 각(0~360)과 밝기(0~100) */
+  const hueAndLightness = (hex: string) => {
+    const [r, g, b] = rgb(hex);
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    const h = d === 0 ? 0 : max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { hue: (h * 60 + 360) % 360, lightness: ((max + Math.min(r, g, b)) / 2) * 100 };
+  };
+
+  it("주의 색 팻말의 칩은 바탕은 그대로, 글자는 주황: 갈색인 주의 색 글자보다 밝고 4.5:1 이상으로 읽힌다", () => {
+    for (const sign of WARN_SIGNS) {
+      const { bg, fg } = headChipStyle(sign);
+      expect({ sign, bg }).toEqual({ sign, bg: SIGN_STYLES[sign].bg });
+      expect({ sign, fg }).not.toEqual({ sign, fg: SIGN_STYLES[sign].fg });
+      expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+      const chip = hueAndLightness(fg);
+      // 주황: 빨강(0°)과 노랑(60°) 사이의 앞쪽
+      expect(chip.hue).toBeGreaterThanOrEqual(10);
+      expect(chip.hue).toBeLessThanOrEqual(30);
+      // 같은 색상이라도 어두우면 갈색으로 보인다
+      expect(chip.lightness).toBeGreaterThan(hueAndLightness(SIGN_STYLES[sign].fg).lightness + 5);
+    }
+  });
+
+  it("주의 색 칩은 모두 같은 주황이다: \"사장님 확인 전\"과 \"3시까지 외출\"이 서로 다른 색으로 보이지 않는다", () => {
+    expect(new Set(WARN_SIGNS.map((sign) => headChipStyle(sign).fg)).size).toBe(1);
+  });
+
+  it("주의 색이 아닌 팻말(영업중 · 휴무 · 소식 없음)의 칩은 팻말 색 그대로다", () => {
+    for (const sign of ["open", "closed_today", "temp_closed", "none"] as SignKind[]) {
+      expect({ sign, ...headChipStyle(sign) }).toEqual({ sign, bg: SIGN_STYLES[sign].bg, fg: SIGN_STYLES[sign].fg });
+    }
+    // 모르는 팻말은 소식 없음의 색
+    expect(headChipStyle("someday" as SignKind)).toEqual({ bg: SIGN_STYLES.none.bg, fg: SIGN_STYLES.none.fg });
+  });
+
+  it("주의 색 팻말을 하나도 빠뜨리지 않는다: 주의 색 바탕인 팻말은 모두 글자가 주황으로 바뀐다", () => {
+    for (const sign of Object.keys(SIGN_STYLES) as SignKind[]) {
+      const warn = SIGN_STYLES[sign].bg === SIGN_STYLES.checking.bg;
+      expect({ sign, warn }).toEqual({ sign, warn: WARN_SIGNS.includes(sign) });
+      expect({ sign, changed: headChipStyle(sign).fg !== SIGN_STYLES[sign].fg }).toEqual({ sign, changed: warn });
+    }
   });
 });
 

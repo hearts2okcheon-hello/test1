@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, dayLine, dayTone, lastPlanDay, nextDays, planText, specialDays, todayHours, weekdayOf, type TodayNotice } from "@/lib/plans";
+import { dayLabel, dayLine, dayTone, lastPlanDay, nextDays, planText, specialDays, todayHours, weekChanges, weekHours, weekdayOf, type TodayNotice } from "@/lib/plans";
 import type { DayPlan, RegularHours, SignKind, Source, TempClosure } from "@/lib/types";
 
 // 2026-11-13 은 금요일
@@ -41,6 +41,70 @@ describe("일정 문구와 색 (T-CAL-08)", () => {
   });
   it("앞으로 잡힌 특별한 날만 날짜순", () => {
     expect(specialDays("2026-11-13", "2026-12-13", HOURS, CLOSURES, PLANS).map((d) => d.day)).toEqual(["2026-11-16", "2026-11-17", "2026-11-20"]);
+  });
+});
+
+// 가게 화면 "요일별 영업시간 보기"를 펼친 표와 그 아래 "달라지는 날" (ADR-048). 2026-11-13 은 금요일
+describe("요일별 영업시간 표와 1주일 안에 달라지는 날 (T-WEEK-01~02)", () => {
+  it("월요일부터 일요일까지 평소 영업시간을 적고, 오늘 요일을 표시한다 (T-WEEK-01)", () => {
+    const hours: RegularHours = {
+      mon: [["09:00", "20:00"]],
+      tue: [
+        ["11:00:00", "14:00:00"],
+        ["17:00", "21:00"],
+      ],
+      fri: [["09:00", "20:00"]],
+      sat: [],
+      sun: null,
+    };
+    const rows = weekHours(hours, "2026-11-13");
+    expect(rows.map((r) => r.label)).toEqual(["월", "화", "수", "목", "금", "토", "일"]);
+    expect(rows[0]).toEqual({ weekday: "mon", label: "월", ranges: ["09:00–20:00"], closed: false, today: false });
+    // 시간대가 둘이면 둘 다, 초까지 온 시각은 분까지만
+    expect(rows[1].ranges).toEqual(["11:00–14:00", "17:00–21:00"]);
+    // 등록하지 않은 요일은 비워 둔다: 쉰다고 말하지 않는다
+    expect(rows[2]).toMatchObject({ label: "수", ranges: [], closed: false });
+    expect(rows[4]).toMatchObject({ label: "금", ranges: ["09:00–20:00"], today: true });
+    expect(rows.filter((r) => r.today).map((r) => r.label)).toEqual(["금"]);
+    // 쉬는 요일 (빈 목록으로 저장된 것도 쉬는 요일이다 — todayHours 와 같은 기준)
+    expect(rows[5]).toMatchObject({ label: "토", ranges: [], closed: true });
+    expect(rows[6]).toMatchObject({ label: "일", ranges: [], closed: true });
+  });
+
+  it("영업시간을 등록하지 않은 가게는 모든 요일이 비어 있다 (T-WEEK-01)", () => {
+    for (const hours of [null, {}] as (RegularHours | null)[]) {
+      const rows = weekHours(hours, "2026-11-13");
+      expect(rows).toHaveLength(7);
+      expect(rows.every((r) => r.ranges.length === 0 && !r.closed)).toBe(true);
+    }
+  });
+
+  it("내일부터 1주일 안에 평소와 달라지는 날만 날짜순으로 적는다 (T-WEEK-02)", () => {
+    // CLOSURES: 11-16(월) 가족 행사. PLANS: 11-17(화) 외출 · 은행, 11-20(금) 일찍 닫아요
+    expect(weekChanges("2026-11-13", HOURS, CLOSURES, PLANS)).toEqual([
+      { day: "2026-11-16", label: "11/16 (월)", text: "휴무", tone: "closed", note: "가족 행사" },
+      { day: "2026-11-17", label: "11/17 (화)", text: "오후 2시 ~ 오후 4시 외출", tone: "plan", note: "은행" },
+      { day: "2026-11-20", label: "11/20 (금)", text: "오후 5시에 일찍 닫아요", tone: "plan", note: null },
+    ]);
+    // 오늘 것은 위의 "오늘 영업 예정"이 말하므로 넣지 않고, 1주일 뒤 같은 요일까지만 본다
+    expect(weekChanges("2026-11-16", HOURS, CLOSURES, PLANS).map((d) => d.day)).toEqual(["2026-11-17", "2026-11-20"]);
+    expect(weekChanges("2026-11-09", HOURS, CLOSURES, PLANS).map((d) => d.day)).toEqual(["2026-11-16"]);
+    expect(weekChanges("2026-11-08", HOURS, CLOSURES, PLANS)).toEqual([]);
+    expect(weekChanges("2026-11-13", HOURS, [], [])).toEqual([]);
+  });
+
+  it("평소 쉬는 요일에 넣은 일정은 적지 않고, 같은 날 일정이 여럿이면 잇는다 (T-WEEK-02)", () => {
+    const plans: DayPlan[] = [
+      { id: "a", day: "2026-11-15", kind: "early_close", start_time: null, end_time: "17:00:00", note: null }, // 일요일은 쉬는 요일
+      { id: "b", day: "2026-11-17", kind: "late_open", start_time: "11:00:00", end_time: null, note: "병원" },
+      { id: "c", day: "2026-11-17", kind: "early_close", start_time: null, end_time: "18:00:00", note: null },
+    ];
+    expect(weekChanges("2026-11-13", HOURS, [], plans)).toEqual([
+      { day: "2026-11-17", label: "11/17 (화)", text: "오전 11시에 늦게 열어요 · 오후 6시에 일찍 닫아요", tone: "plan", note: "병원" },
+    ]);
+    // 여러 날 이어지는 임시휴무는 날마다 한 줄 (쉬는 요일이 끼어 있어도 그대로 휴무)
+    const closures: TempClosure[] = [{ id: "c9", start_date: "2026-11-14", end_date: "2026-11-16", reason: null }];
+    expect(weekChanges("2026-11-13", HOURS, closures, []).map((d) => `${d.label} ${d.text}`)).toEqual(["11/14 (토) 휴무", "11/15 (일) 휴무", "11/16 (월) 휴무"]);
   });
 });
 

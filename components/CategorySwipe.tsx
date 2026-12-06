@@ -3,26 +3,26 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { LIST_TABS, neighborListTab, type ListTabId } from "@/lib/homeTabs";
+import { HOME_TABS, listHref, neighborHomeTab, type HomeTabId } from "@/lib/homeTabs";
 import { swipeLock } from "@/lib/swipe";
+import { TabIcon, categoryTabClass } from "./CategoryTab";
 
 const MIN_DX = 70;
 // 넘긴 뒤 새 목록이 들어올 방향
 let enterFrom: "left" | "right" | null = null;
 
-const hrefOf = (id: ListTabId) => (id === "all" ? "/stores" : `/stores?cat=${id}`);
-
 /**
- * 가게 목록 위의 카테고리 줄 (전체 · 카페 · 빵집 · 다과 · 한식 … 홈의 묶음 순서대로 카테고리를 하나씩).
- * 줄에서 눌러 바꾸거나, 화면을 옆으로 밀어 앞뒤 카테고리로 넘긴다
+ * 가게 목록 위의 분류 줄. 홈의 탭 줄과 같은 탭 · 같은 모양이다 (전체 · 식당 · 카페·디저트 · 미용 … — ADR-049).
+ * 줄에서 눌러 바꾸거나, 화면을 옆으로 밀어 앞뒤 탭으로 넘긴다.
+ * narrowed 는 그 탭 안의 한 분류만 보고 있을 때(홈의 "한식 더 보기"): 켜진 탭을 누르면 그 탭의 가게를 모두 본다
  */
-export function CategorySwipe({ current }: { current: ListTabId }) {
+export function CategorySwipe({ current, narrowed = false }: { current: HomeTabId; narrowed?: boolean }) {
   const router = useRouter();
   const row = useRef<HTMLDivElement>(null);
 
   // 지금 카테고리가 줄 가운데에 오게 하고, 밀어서 왔으면 미끄러져 들어온다
   useEffect(() => {
-    const on = row.current?.querySelector<HTMLElement>("[aria-current=page]");
+    const on = row.current?.querySelector<HTMLElement>("[aria-current]");
     if (row.current && on) row.current.scrollLeft = on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2;
     const from = enterFrom;
     enterFrom = null;
@@ -38,8 +38,8 @@ export function CategorySwipe({ current }: { current: ListTabId }) {
   // 이웃 카테고리를 미리 받아 둔다
   useEffect(() => {
     for (const dir of [-1, 1] as const) {
-      const to = neighborListTab(current, dir);
-      if (to) router.prefetch(hrefOf(to));
+      const to = neighborHomeTab(current, dir);
+      if (to) router.prefetch(listHref(to));
     }
   }, [current, router]);
 
@@ -64,10 +64,10 @@ export function CategorySwipe({ current }: { current: ListTabId }) {
       start = null;
       locked = null;
       if (!wasLocked || Math.abs(dx) < MIN_DX) return;
-      const to = neighborListTab(current, dx < 0 ? 1 : -1);
+      const to = neighborHomeTab(current, dx < 0 ? 1 : -1);
       if (!to) return;
       enterFrom = dx < 0 ? "right" : "left";
-      router.replace(hrefOf(to), { scroll: false });
+      router.replace(listHref(to), { scroll: false });
     }
 
     document.addEventListener("touchstart", onStart, { passive: true });
@@ -82,19 +82,21 @@ export function CategorySwipe({ current }: { current: ListTabId }) {
 
   return (
     <nav aria-label="카테고리" className="-mx-5">
-      <div ref={row} data-no-swipe className="ok-scroll-x relative flex gap-2 overflow-x-auto px-5 pb-1">
-        {LIST_TABS.map((c) => {
-          const on = c.id === current;
+      <div ref={row} data-no-swipe className="ok-scroll-x relative flex gap-1 overflow-x-auto px-5 pb-1">
+        {HOME_TABS.map((t) => {
+          const on = t.id === current;
           return (
             <Link
-              key={c.id}
-              href={hrefOf(c.id)}
+              key={t.id}
+              href={listHref(t.id)}
               replace
               scroll={false}
-              aria-current={on ? "page" : undefined}
-              className={`flex min-h-11 shrink-0 items-center rounded-full border-2 px-4 font-display text-[15px] whitespace-nowrap ${on ? "border-sage-deep bg-sage text-white" : "border-line bg-card"}`}
+              // 한 분류만 보고 있을 때는 이 탭의 주소(묶음 전체)가 지금 화면과 다르다: "지금 화면"이 아니라 "켜진 것"으로만 알린다
+              aria-current={on ? (narrowed ? "true" : "page") : undefined}
+              className={categoryTabClass(on)}
             >
-              {c.name}
+              <TabIcon id={t.id} />
+              {t.name}
             </Link>
           );
         })}

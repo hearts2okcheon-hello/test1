@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { HomeFavorites } from "@/app/HomeFavorites";
-import { CATEGORY_GROUPS, categoryById } from "@/lib/categories";
-import { FEED_MORE_HREF, HOME_TABS, feedInTab, feedShelf, homeTabName, neighborHomeTab, sectionsInTab, storesInTab, tabDirection, type HomeTabId, type TabGroupId } from "@/lib/homeTabs";
+import { FEED_MORE_HREF, HOME_TABS, feedInTab, feedShelf, homeTabName, listHref, neighborHomeTab, sectionsInTab, storesInTab, tabDirection, type HomeTabId, type TabGroupId } from "@/lib/homeTabs";
 import { TAB_RESELECT } from "@/lib/nav";
 import { storeRows } from "@/lib/near";
 import { feedHref } from "@/lib/posts";
@@ -15,6 +14,7 @@ import { setInnerPager, shouldCommitSwipe, swipeLock } from "@/lib/swipe";
 import { blocksSwipe, revealFocused } from "@/lib/swipeDom";
 import type { FeedItem, StoreSign } from "@/lib/types";
 import { CategoryIcon } from "./CategoryIcon";
+import { TabIcon, categoryTabClass } from "./CategoryTab";
 import { ListControls } from "./SortTabs";
 import { StoreCard } from "./StoreCard";
 import { TimeAgo } from "./TimeAgo";
@@ -305,7 +305,7 @@ export function HomePager({ feed, stores, favoriteIds }: { feed: FeedItem[]; sto
                 tabIndex={on ? 0 : -1}
                 onClick={() => go.current(t.id)}
                 onKeyDown={onKey}
-                className={`flex h-12 shrink-0 items-center gap-2 rounded-full border-2 pr-4 pl-1.5 font-display text-base whitespace-nowrap ${on ? "border-sage-deep bg-sage text-white" : "border-transparent hover:bg-card"}`}
+                className={categoryTabClass(on)}
               >
                 <TabIcon id={t.id} />
                 {t.name}
@@ -332,28 +332,6 @@ export function HomePager({ feed, stores, favoriteIds }: { feed: FeedItem[]; sto
         ))}
       </div>
     </div>
-  );
-}
-
-/** 탭 그림: 묶음을 대표하는 카테고리 그림을 작은 동그라미에. 전체는 네 칸 */
-function TabIcon({ id }: { id: HomeTabId }) {
-  if (id === "all") {
-    return (
-      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-yellow-soft text-ink">
-        <svg width="24" height="24" viewBox="0 0 64 64" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round">
-          <rect x="9" y="9" width="20" height="20" rx="6" fill={categoryById("cafe")!.bg} />
-          <rect x="35" y="9" width="20" height="20" rx="6" fill={categoryById("korean")!.bg} />
-          <rect x="9" y="35" width="20" height="20" rx="6" fill={categoryById("japanese")!.bg} />
-          <rect x="35" y="35" width="20" height="20" rx="6" fill="var(--color-yellow)" />
-        </svg>
-      </span>
-    );
-  }
-  const icon = CATEGORY_GROUPS.find((g) => g.id === id)!.icon;
-  return (
-    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full" style={{ background: categoryById(icon)!.bg }}>
-      <CategoryIcon id={icon} size={26} />
-    </span>
   );
 }
 
@@ -514,7 +492,7 @@ function GroupPane({ id, feed, stores, status, onStatus }: PaneProps & { id: Tab
         shown={shown}
         status={status}
         onStatus={onStatus}
-        more={single && inTab.length >= STORE_LIMIT ? `/stores?cat=${sections[0].category.id}` : null}
+        more={single && inTab.length >= STORE_LIMIT ? listHref(id) : null}
       />
       {filled.map(({ category, stores: all, shown: list }) => (
         <section key={category.id} aria-label={category.name} className="flex flex-col gap-2.5">
@@ -527,7 +505,8 @@ function GroupPane({ id, feed, stores, status, onStatus }: PaneProps & { id: Tab
                 <span className="truncate">{category.name}</span>
                 <span className="shrink-0 font-sans text-sm text-muted">{list.length}곳</span>
               </h3>
-              {all.length >= STORE_LIMIT && <MoreLink href={`/stores?cat=${category.id}`} label={`${category.name} 더 보기`} />}
+              {/* 가게 목록 화면에서는 이 묶음의 탭이 켜지고, 이 분류의 가게만 놓인다 (ADR-049) */}
+              {all.length >= STORE_LIMIT && <MoreLink href={listHref(id, category.id)} label={`${category.name} 더 보기`} />}
             </div>
           )}
           <StoreGrid stores={list} />
